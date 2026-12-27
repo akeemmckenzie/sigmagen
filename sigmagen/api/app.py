@@ -60,7 +60,7 @@ class StatusResponse(BaseModel):
 app = FastAPI(
     title="SigmaGen",
     description="AI-powered Sigma rule generation using MITRE ATT&CK and RAG",
-    version="0.1.0",
+    version="0.1.2",
 )
 
 app.add_middleware(

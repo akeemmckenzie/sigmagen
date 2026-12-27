@@ -117,12 +117,12 @@ SigmaGen is **not** a wrapper around "write me a Sigma rule." It's a RAG pipelin
 
 ### Install
 
+Needs Python 3.10 or newer.
+
 ```bash
-git clone https://github.com/sigmagen-project/sigmagen.git
-cd sigmagen
 python -m venv .venv
 source .venv/bin/activate  # Windows: .venv\Scripts\activate
-pip install -e ".[dev]"
+pip install sigmagen
 ```
 
 ### Setup
@@ -233,7 +233,7 @@ $ sigmagen status
 ```
 
 ```
-SigmaGen v0.1.0
+SigmaGen v0.1.2
 ───────────────────────────────────────────────────────
 Knowledge Base     Documents  Status
 attack_techniques        691  v Ready
@@ -356,7 +356,7 @@ Both are downloaded and embedded locally during `sigmagen ingest all`. No data l
 ## Contributing
 
 ```bash
-git clone https://github.com/sigmagen-project/sigmagen.git
+git clone https://github.com/akeemmckenzie/sigmagen.git
 cd sigmagen
 pip install -e ".[dev]"
 pytest tests/ -v   # 38 tests, all passing

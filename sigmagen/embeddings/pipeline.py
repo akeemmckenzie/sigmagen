@@ -10,6 +10,7 @@ logging.getLogger("chromadb.telemetry.product.posthog").setLevel(logging.CRITICA
 
 import chromadb
 from chromadb.config import Settings as _ChromaSettings
+from chromadb.errors import NotFoundError
 from chromadb.utils.embedding_functions import SentenceTransformerEmbeddingFunction
 from rich.console import Console
 from rich.progress import BarColumn, MofNCompleteColumn, Progress, TextColumn, TimeRemainingColumn
@@ -98,7 +99,7 @@ def embed_attack_techniques(
     if force:
         try:
             client.delete_collection(ATTACK_COLLECTION)
-        except ValueError:
+        except (NotFoundError, ValueError):
             pass
 
     collection = client.get_or_create_collection(
@@ -182,7 +183,7 @@ def embed_sigma_rules(
     if force:
         try:
             client.delete_collection(SIGMA_COLLECTION)
-        except ValueError:
+        except (NotFoundError, ValueError):
             pass
 
     collection = client.get_or_create_collection(
