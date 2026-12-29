@@ -1,0 +1,816 @@
+{
+  "label": "offline-0.2.0",
+  "sigmagen": "0.2.0",
+  "model": "Claude Sonnet (plan, not API)",
+  "offline": true,
+  "date": "2026-12-29",
+  "runs": [
+    {
+      "technique": "T1003.001",
+      "repeat": 0,
+      "rules": [
+        "title: LSASS Process Opened With Memory Read Access From Non-Standard Location\nid: 8e086a40-3cbd-49bf-9541-d7d72cf07340\nstatus: experimental\ndescription: Detects a process outside the Windows and Program Files directories opening lsass.exe with\n    access rights that permit reading or dumping its memory. Credential dumpers such as Mimikatz, ProcDump\n    and custom tools need such a handle to extract passwords and hashes.\nreferences:\n    - https://attack.mitre.org/techniques/T1003/001\nauthor: SigmaGen\ndate: 2026-12-29\ntags:\n    - attack.credential-access\n    - attack.t1003.001\nlogsource:\n    category: process_access\n    product: windows\ndetection:\n    selection:\n        TargetImage|endswith: \\lsass.exe\n        GrantedAccess:\n            - '0x1010'\n            - '0x1038'\n            - '0x1410'\n            - '0x1418'\n            - '0x1438'\n            - '0x143a'\n            - '0x1fffff'\n            - '0x1f0fff'\n            - '0x1f1fff'\n            - '0x1f2fff'\n            - '0x1f3fff'\n    filter_main_system:\n        SourceImage|startswith:\n            - C:\\Windows\\System32\\\n            - C:\\Windows\\SysWOW64\\\n            - C:\\Program Files\\\n            - C:\\Program Files (x86)\\\n    filter_optional_defender:\n        SourceImage|startswith: C:\\ProgramData\\Microsoft\\Windows Defender\\\n        SourceImage|endswith: \\MsMpEng.exe\n    condition: selection and not 1 of filter_*\nfalsepositives:\n    - Endpoint protection or monitoring agents installed outside Program Files\n    - Software installers or updaters running from temporary folders that enumerate processes\n    - Administrators running diagnostic tools such as Process Explorer from a user folder\nlevel: high\n"
+      ],
+      "error": null,
+      "scores": [
+        {
+          "valid": true,
+          "tags": true,
+          "logsource": true,
+          "original": true,
+          "logsource_known": true,
+          "logsource_label": "category=process_access product=windows",
+          "level": "high",
+          "nearest_rule": "Credential Dumping Attempt Via WerFault",
+          "similarity": 0.105,
+          "problem": null
+        }
+      ]
+    },
+    {
+      "technique": "T1003.001",
+      "repeat": 1,
+      "rules": [
+        "title: Suspicious Memory Read Access to LSASS Process\nid: 5d8ac928-529b-4e97-ab3f-c1802460e6cd\nstatus: experimental\ndescription: Detects a process outside the Windows system and Defender directories opening LSASS with\n    access rights that allow reading its memory. This is the core step of credential dumping with tools\n    such as Mimikatz, ProcDump and custom dumpers.\nreferences:\n    - https://attack.mitre.org/techniques/T1003/001\nauthor: SigmaGen\ndate: 2026-12-29\ntags:\n    - attack.credential-access\n    - attack.t1003.001\nlogsource:\n    category: process_access\n    product: windows\ndetection:\n    selection:\n        TargetImage|endswith: \\lsass.exe\n        GrantedAccess:\n            - '0x1010'\n            - '0x1038'\n            - '0x1410'\n            - '0x1438'\n            - '0x143a'\n            - '0x1f0fff'\n            - '0x1f1fff'\n            - '0x1f3fff'\n            - '0x1fffff'\n    filter_main_system:\n        SourceImage|startswith:\n            - C:\\Windows\\System32\\\n            - C:\\Windows\\SysWOW64\\\n    filter_main_security:\n        SourceImage|startswith:\n            - C:\\ProgramData\\Microsoft\\Windows Defender\\\n            - C:\\Program Files\\Windows Defender\n            - C:\\Program Files\\Microsoft Security Client\\\n    condition: selection and not 1 of filter_*\nfalsepositives:\n    - Antivirus and EDR agents installed outside the excluded directories\n    - Monitoring, backup or troubleshooting tools that inspect LSASS\nlevel: high\n"
+      ],
+      "error": null,
+      "scores": [
+        {
+          "valid": true,
+          "tags": true,
+          "logsource": true,
+          "original": true,
+          "logsource_known": true,
+          "logsource_label": "category=process_access product=windows",
+          "level": "high",
+          "nearest_rule": "Credential Dumping Attempt Via WerFault",
+          "similarity": 0.125,
+          "problem": null
+        }
+      ]
+    },
+    {
+      "technique": "T1003.001",
+      "repeat": 2,
+      "rules": [
+        "title: Memory Read Access To LSASS From Non-Standard Process\nid: 781bcb61-e6ae-4b5a-95c3-35f322e5c3b0\nstatus: experimental\ndescription: Detects a process outside the Windows and Program Files directories opening LSASS with access\n    rights that allow its memory to be read. This is the common step behind credential dumping with Mimikatz,\n    ProcDump and similar tools.\nreferences:\n    - https://attack.mitre.org/techniques/T1003/001\nauthor: SigmaGen\ndate: 2026-12-29\ntags:\n    - attack.credential-access\n    - attack.t1003.001\nlogsource:\n    category: process_access\n    product: windows\ndetection:\n    selection:\n        TargetImage|endswith: \\lsass.exe\n        GrantedAccess:\n            - '0x1010'\n            - '0x1038'\n            - '0x1410'\n            - '0x1438'\n            - '0x143a'\n            - '0x1fffff'\n            - '0x1f0fff'\n            - '0x1f1fff'\n            - '0x1f3fff'\n    filter_main_system:\n        SourceImage|startswith:\n            - C:\\Windows\\System32\\\n            - C:\\Windows\\SysWOW64\\\n    filter_main_defender:\n        SourceImage|startswith:\n            - C:\\ProgramData\\Microsoft\\Windows Defender\\\n            - C:\\Program Files\\Windows Defender\n    filter_optional_programfiles:\n        SourceImage|startswith:\n            - C:\\Program Files\\\n            - C:\\Program Files (x86)\\\n    condition: selection and not 1 of filter_*\nfalsepositives:\n    - Security and EDR products installed outside the standard directories\n    - Software installers or diagnostic tools that inspect LSASS\nlevel: high\n"
+      ],
+      "error": null,
+      "scores": [
+        {
+          "valid": true,
+          "tags": true,
+          "logsource": true,
+          "original": true,
+          "logsource_known": true,
+          "logsource_label": "category=process_access product=windows",
+          "level": "high",
+          "nearest_rule": "Credential Dumping Attempt Via WerFault",
+          "similarity": 0.118,
+          "problem": null
+        }
+      ]
+    },
+    {
+      "technique": "T1021.002",
+      "repeat": 0,
+      "rules": [
+        "title: Remote Access To Administrative Disk Shares By User Account\nid: 6b993454-cdbe-480d-b45c-ed352a2d5104\nstatus: experimental\ndescription: Detects a user account accessing the ADMIN$ or C$ administrative shares over the network.\n    Attackers with valid credentials use these shares to copy tools and run them on other hosts during\n    lateral movement.\nreferences:\n    - https://attack.mitre.org/techniques/T1021/002\nauthor: SigmaGen\ndate: 2026-12-29\ntags:\n    - attack.lateral-movement\n    - attack.t1021.002\nlogsource:\n    product: windows\n    service: security\ndetection:\n    selection:\n        EventID:\n            - 5140\n            - 5145\n        ShareName|endswith:\n            - \\ADMIN$\n            - \\C$\n    filter_main_computer_account:\n        SubjectUserName|endswith: $\n    filter_main_local:\n        IpAddress:\n            - 127.0.0.1\n            - ::1\n    condition: selection and not 1 of filter_*\nfalsepositives:\n    - Administrators managing hosts remotely\n    - Software deployment, backup and inventory tools using service accounts\n    - Vulnerability scanners performing authenticated scans\nlevel: medium\n"
+      ],
+      "error": null,
+      "scores": [
+        {
+          "valid": true,
+          "tags": true,
+          "logsource": true,
+          "original": true,
+          "logsource_known": true,
+          "logsource_label": "product=windows service=security",
+          "level": "medium",
+          "nearest_rule": "SMB Create Remote File Admin Share",
+          "similarity": 0.333,
+          "problem": null
+        }
+      ]
+    },
+    {
+      "technique": "T1021.002",
+      "repeat": 1,
+      "rules": [
+        "title: Windows Admin Share Mapped or Written From Command Line\nid: 9bf9c8d6-cbe7-4592-aefa-80c85d3ee398\nstatus: experimental\ndescription: Detects net use, PowerShell drive mapping or file copy commands that reference an ADMIN$\n    or drive-letter administrative share. Adversaries use these shares with valid credentials to stage\n    tools and move laterally.\nreferences:\n    - https://attack.mitre.org/techniques/T1021/002\nauthor: SigmaGen\ndate: 2026-12-29\ntags:\n    - attack.lateral-movement\n    - attack.t1021.002\nlogsource:\n    category: process_creation\n    product: windows\ndetection:\n    selection_net_img:\n        Image|endswith:\n            - \\net.exe\n            - \\net1.exe\n    selection_net_cli:\n        CommandLine|contains: ' use '\n    selection_other:\n        CommandLine|contains:\n            - New-PSDrive\n            - New-SmbMapping\n            - 'copy '\n            - copy-item\n            - xcopy\n            - robocopy\n            - 'move '\n    selection_share:\n        CommandLine|re: (?i)\\\\\\\\[^\\\\\\s\"']+\\\\(ADMIN|[A-Z])\\$\n    condition: selection_share and (all of selection_net_* or selection_other)\nfalsepositives:\n    - Administrators managing remote hosts\n    - Software deployment, logon and backup scripts that use admin shares\nlevel: medium\n"
+      ],
+      "error": null,
+      "scores": [
+        {
+          "valid": true,
+          "tags": true,
+          "logsource": true,
+          "original": true,
+          "logsource_known": true,
+          "logsource_label": "category=process_creation product=windows",
+          "level": "medium",
+          "nearest_rule": "Windows Share Mount Via Net.EXE",
+          "similarity": 0.214,
+          "problem": null
+        }
+      ]
+    },
+    {
+      "technique": "T1021.002",
+      "repeat": 2,
+      "rules": [
+        "title: Remote Access To Administrative Share By User Account\nid: 1516fb0e-3993-41a4-a376-8a35504fbd55\nstatus: experimental\ndescription: Detects a user account accessing the ADMIN$ or C$ administrative share over the network.\n    Attackers use these shares to copy tools and start them remotely during lateral movement.\nreferences:\n    - https://attack.mitre.org/techniques/T1021/002\nauthor: SigmaGen\ndate: 2026-12-29\ntags:\n    - attack.lateral-movement\n    - attack.t1021.002\nlogsource:\n    product: windows\n    service: security\ndetection:\n    selection:\n        EventID:\n            - 5140\n            - 5145\n        ShareName|endswith:\n            - \\ADMIN$\n            - \\C$\n    filter_main_computer_account:\n        SubjectUserName|endswith: $\n    filter_main_local:\n        IpAddress:\n            - 127.0.0.1\n            - ::1\n    condition: selection and not 1 of filter_*\nfalsepositives:\n    - Administrators managing hosts remotely\n    - Software deployment, backup and inventory tools that use administrative shares\nlevel: medium\n"
+      ],
+      "error": null,
+      "scores": [
+        {
+          "valid": true,
+          "tags": true,
+          "logsource": true,
+          "original": true,
+          "logsource_known": true,
+          "logsource_label": "product=windows service=security",
+          "level": "medium",
+          "nearest_rule": "SMB Create Remote File Admin Share",
+          "similarity": 0.333,
+          "problem": null
+        }
+      ]
+    },
+    {
+      "technique": "T1053.003",
+      "repeat": 0,
+      "rules": [
+        "title: Cron Job File Created Or Modified\nid: 3e47f83d-ec78-434d-bd05-d153463d73b4\nstatus: experimental\ndescription: Detects files being written to system cron directories, user crontab spools or /etc/crontab.\n    Attackers add cron jobs to run payloads repeatedly and to keep access after reboots.\nreferences:\n    - https://attack.mitre.org/techniques/T1053/003\nauthor: SigmaGen\ndate: 2026-12-29\ntags:\n    - attack.execution\n    - attack.persistence\n    - attack.privilege-escalation\n    - attack.t1053.003\nlogsource:\n    category: file_event\n    product: linux\ndetection:\n    selection_dirs:\n        TargetFilename|startswith:\n            - /etc/cron.d/\n            - /etc/cron.hourly/\n            - /etc/cron.daily/\n            - /etc/cron.weekly/\n            - /etc/cron.monthly/\n            - /var/spool/cron/\n    selection_files:\n        TargetFilename: /etc/crontab\n    filter_main_package_managers:\n        Image|endswith:\n            - /dpkg\n            - /rpm\n            - /yum\n            - /dnf\n            - /apt\n            - /apt-get\n    condition: 1 of selection_* and not 1 of filter_*\nfalsepositives:\n    - Administrators adding or editing scheduled jobs\n    - Configuration management tools such as Ansible, Puppet or Chef\n    - Software installation scripts that register maintenance jobs\nlevel: medium\n"
+      ],
+      "error": null,
+      "scores": [
+        {
+          "valid": true,
+          "tags": true,
+          "logsource": true,
+          "original": true,
+          "logsource_known": true,
+          "logsource_label": "category=file_event product=linux",
+          "level": "medium",
+          "nearest_rule": "Linux Package Uninstall",
+          "similarity": 0.263,
+          "problem": null
+        }
+      ]
+    },
+    {
+      "technique": "T1053.003",
+      "repeat": 1,
+      "rules": [
+        "title: Cron Job File Created or Modified\nid: f715dd29-1a45-4140-8501-bb419dd20300\nstatus: experimental\ndescription: Detects files being written to system cron directories, user crontab spools or the system\n    crontab. Adversaries add cron jobs to run payloads repeatedly and survive reboots.\nreferences:\n    - https://attack.mitre.org/techniques/T1053/003\nauthor: SigmaGen\ndate: 2026-12-29\ntags:\n    - attack.execution\n    - attack.persistence\n    - attack.privilege-escalation\n    - attack.t1053.003\nlogsource:\n    category: file_event\n    product: linux\ndetection:\n    selection_dirs:\n        TargetFilename|startswith:\n            - /etc/cron.d/\n            - /etc/cron.hourly/\n            - /etc/cron.daily/\n            - /etc/cron.weekly/\n            - /etc/cron.monthly/\n            - /var/spool/cron/\n    selection_files:\n        TargetFilename|endswith:\n            - /etc/crontab\n            - /etc/anacrontab\n    filter_main_package_managers:\n        Image|endswith:\n            - /dpkg\n            - /rpm\n            - /dnf\n            - /yum\n            - /apt\n            - /apt-get\n    condition: 1 of selection_* and not 1 of filter_*\nfalsepositives:\n    - Administrators or users adding scheduled jobs\n    - Configuration management tools such as Ansible, Puppet or Chef\n    - Package post-install scripts that add cron entries\nlevel: medium\n"
+      ],
+      "error": null,
+      "scores": [
+        {
+          "valid": true,
+          "tags": true,
+          "logsource": true,
+          "original": true,
+          "logsource_known": true,
+          "logsource_label": "category=file_event product=linux",
+          "level": "medium",
+          "nearest_rule": "Linux Package Uninstall",
+          "similarity": 0.25,
+          "problem": null
+        }
+      ]
+    },
+    {
+      "technique": "T1053.003",
+      "repeat": 2,
+      "rules": [
+        "title: Cron Job File Created Or Modified\nid: 16483f92-8cf7-43f2-a8f1-8f11794c5b24\nstatus: experimental\ndescription: Detects writes to system crontabs, cron directories and user cron spools. Attackers add cron\n    jobs to run payloads repeatedly and to survive reboots.\nreferences:\n    - https://attack.mitre.org/techniques/T1053/003\nauthor: SigmaGen\ndate: 2026-12-29\ntags:\n    - attack.execution\n    - attack.persistence\n    - attack.privilege-escalation\n    - attack.t1053.003\nlogsource:\n    category: file_event\n    product: linux\ndetection:\n    selection_dir:\n        TargetFilename|startswith:\n            - /etc/cron.d/\n            - /etc/cron.hourly/\n            - /etc/cron.daily/\n            - /etc/cron.weekly/\n            - /etc/cron.monthly/\n            - /var/spool/cron/\n    selection_file:\n        TargetFilename: /etc/crontab\n    filter_main_package_manager:\n        Image|endswith:\n            - /dpkg\n            - /rpm\n            - /yum\n            - /dnf\n            - /apt\n            - /apt-get\n    condition: 1 of selection_* and not 1 of filter_*\nfalsepositives:\n    - Administrators adding or editing scheduled jobs\n    - Configuration management tools such as Ansible, Puppet or Chef\n    - Package installation scripts that drop cron files\nlevel: medium\n"
+      ],
+      "error": null,
+      "scores": [
+        {
+          "valid": true,
+          "tags": true,
+          "logsource": true,
+          "original": true,
+          "logsource_known": true,
+          "logsource_label": "category=file_event product=linux",
+          "level": "medium",
+          "nearest_rule": "Linux Package Uninstall",
+          "similarity": 0.263,
+          "problem": null
+        }
+      ]
+    },
+    {
+      "technique": "T1053.005",
+      "repeat": 0,
+      "rules": [
+        "title: Scheduled Task Created Or Changed To Run A Script Interpreter Or User-Writable Payload\nid: ae40181e-3f78-4722-83eb-519854dcdf8a\nstatus: experimental\ndescription: Detects creation or modification of a scheduled task through schtasks.exe or PowerShell where\n    the command line references a script interpreter, proxy binary, URL or user-writable path. This is\n    a common way to establish persistence and execute payloads.\nreferences:\n    - https://attack.mitre.org/techniques/T1053/005\nauthor: SigmaGen\ndate: 2026-12-29\ntags:\n    - attack.execution\n    - attack.persistence\n    - attack.privilege-escalation\n    - attack.t1053.005\nlogsource:\n    category: process_creation\n    product: windows\ndetection:\n    selection_schtasks_img:\n        Image|endswith: \\schtasks.exe\n    selection_schtasks_cli:\n        CommandLine|contains|windash:\n            - ' /create '\n            - ' /change '\n    selection_ps:\n        CommandLine|contains:\n            - Register-ScheduledTask\n            - 'Set-ScheduledTask '\n    selection_suspicious:\n        CommandLine|contains:\n            - \\AppData\\\n            - \\Temp\\\n            - \\Users\\Public\\\n            - \\ProgramData\\\n            - \\PerfLogs\\\n            - '%AppData%'\n            - '%Temp%'\n            - '%Public%'\n            - '%ProgramData%'\n            - powershell\n            - pwsh\n            - cmd /c\n            - cmd.exe /c\n            - mshta\n            - wscript\n            - cscript\n            - rundll32\n            - regsvr32\n            - http://\n            - https://\n            - FromBase64String\n            - ' -enc'\n    condition: ((all of selection_schtasks_*) or selection_ps) and selection_suspicious\nfalsepositives:\n    - Software installers and updaters that schedule tasks from ProgramData or AppData\n    - Administrative scripts that schedule PowerShell or batch jobs\n    - Management agents deploying maintenance tasks\nlevel: medium\n"
+      ],
+      "error": null,
+      "scores": [
+        {
+          "valid": true,
+          "tags": true,
+          "logsource": true,
+          "original": true,
+          "logsource_known": true,
+          "logsource_label": "category=process_creation product=windows",
+          "level": "medium",
+          "nearest_rule": "Suspicious Process Created Via Wmic.EXE",
+          "similarity": 0.317,
+          "problem": null
+        }
+      ]
+    },
+    {
+      "technique": "T1053.005",
+      "repeat": 1,
+      "rules": [
+        "title: Scheduled Task Creation or Change With Suspicious Action\nid: 60610ac6-86be-4c26-918b-75cf248524e3\nstatus: experimental\ndescription: Detects scheduled tasks created or changed via schtasks or PowerShell where the command line\n    references a script interpreter, proxy binary, user-writable path or URL. These are common traits\n    of tasks used for persistence and execution.\nreferences:\n    - https://attack.mitre.org/techniques/T1053/005\nauthor: SigmaGen\ndate: 2026-12-29\ntags:\n    - attack.execution\n    - attack.persistence\n    - attack.privilege-escalation\n    - attack.t1053.005\nlogsource:\n    category: process_creation\n    product: windows\ndetection:\n    selection_schtasks_img:\n        Image|endswith: \\schtasks.exe\n    selection_schtasks_cli:\n        CommandLine|contains|windash:\n            - ' -create '\n            - ' -change '\n    selection_powershell:\n        CommandLine|contains:\n            - Register-ScheduledTask\n            - New-ScheduledTaskAction\n            - Set-ScheduledTask\n    selection_payload:\n        CommandLine|contains:\n            - powershell\n            - pwsh\n            - cmd /c\n            - cmd.exe\n            - wscript\n            - cscript\n            - mshta\n            - rundll32\n            - regsvr32\n            - \\AppData\\\n            - \\Users\\Public\\\n            - \\ProgramData\\\n            - \\Windows\\Temp\\\n            - '%TEMP%'\n            - '%APPDATA%'\n            - http://\n            - https://\n            - FromBase64String\n            - ' -enc '\n    condition: (all of selection_schtasks_* or selection_powershell) and selection_payload\nfalsepositives:\n    - Administrative scripts that schedule PowerShell or batch jobs\n    - Software installers and updaters registering tasks from ProgramData or AppData\nlevel: medium\n"
+      ],
+      "error": null,
+      "scores": [
+        {
+          "valid": true,
+          "tags": true,
+          "logsource": true,
+          "original": true,
+          "logsource_known": true,
+          "logsource_label": "category=process_creation product=windows",
+          "level": "medium",
+          "nearest_rule": "Suspicious Process Created Via Wmic.EXE",
+          "similarity": 0.3,
+          "problem": null
+        }
+      ]
+    },
+    {
+      "technique": "T1053.005",
+      "repeat": 2,
+      "rules": [
+        "title: Scheduled Task Created Or Changed To Run Script Interpreter Or User-Writable Path\nid: 12fbcf10-6718-4aa3-884b-8398efad4323\nstatus: experimental\ndescription: Detects schtasks.exe creating or changing a task whose command uses a script interpreter,\n    proxy binary, URL or user-writable directory. These are typical of tasks set up for persistence or\n    delayed execution.\nreferences:\n    - https://attack.mitre.org/techniques/T1053/005\nauthor: SigmaGen\ndate: 2026-12-29\ntags:\n    - attack.execution\n    - attack.persistence\n    - attack.privilege-escalation\n    - attack.t1053.005\nlogsource:\n    category: process_creation\n    product: windows\ndetection:\n    selection_img:\n        Image|endswith: \\schtasks.exe\n    selection_cli:\n        CommandLine|contains|windash:\n            - ' /create '\n            - ' /change '\n    selection_susp:\n        CommandLine|contains:\n            - \\AppData\\\n            - \\Users\\Public\\\n            - \\Windows\\Temp\\\n            - \\ProgramData\\\n            - \\Perflogs\\\n            - '%AppData%'\n            - '%Temp%'\n            - '%Public%'\n            - '%ProgramData%'\n            - powershell\n            - pwsh\n            - cmd /c\n            - cmd.exe\n            - mshta\n            - wscript\n            - cscript\n            - rundll32\n            - regsvr32\n            - http://\n            - https://\n    condition: all of selection_*\nfalsepositives:\n    - Software installers and updaters that register tasks from ProgramData or AppData\n    - Administrative scripts scheduled through PowerShell or cmd\nlevel: medium\n"
+      ],
+      "error": null,
+      "scores": [
+        {
+          "valid": true,
+          "tags": true,
+          "logsource": true,
+          "original": true,
+          "logsource_known": true,
+          "logsource_label": "category=process_creation product=windows",
+          "level": "medium",
+          "nearest_rule": "Suspicious Process Created Via Wmic.EXE",
+          "similarity": 0.351,
+          "problem": null
+        }
+      ]
+    },
+    {
+      "technique": "T1059.001",
+      "repeat": 0,
+      "rules": [
+        "title: PowerShell Launched With Encoded Command Or Download And Execute Cradle\nid: 4ff15a4e-6a1c-489e-bfb7-b290adedcbfa\nstatus: experimental\ndescription: Detects PowerShell started with a Base64 encoded command or with a command line that downloads\n    content and executes it. Both are frequently used to run payloads in memory and hide intent from analysts.\nreferences:\n    - https://attack.mitre.org/techniques/T1059/001\nauthor: SigmaGen\ndate: 2026-12-29\ntags:\n    - attack.execution\n    - attack.t1059.001\nlogsource:\n    category: process_creation\n    product: windows\ndetection:\n    selection_img:\n        Image|endswith:\n            - \\powershell.exe\n            - \\pwsh.exe\n    selection_encoded:\n        CommandLine|re: (?i)\\s[-/\u2013\u2014\u2015]e(c|n|nc|nco|ncod|ncode|ncoded|ncodedc|ncodedco|ncodedcom|ncodedcomm|ncodedcomma|ncodedcomman|ncodedcommand)?\\s+[\"']?[A-Za-z0-9+/=]{20,}\n    selection_download:\n        CommandLine|contains:\n            - DownloadString\n            - DownloadFile\n            - DownloadData\n            - Invoke-WebRequest\n            - Invoke-RestMethod\n            - 'iwr '\n            - 'irm '\n            - Net.WebClient\n            - Start-BitsTransfer\n    selection_exec:\n        CommandLine|contains:\n            - IEX\n            - Invoke-Expression\n            - FromBase64String\n    condition: selection_img and (selection_encoded or (selection_download and selection_exec))\nfalsepositives:\n    - Management and deployment tools that pass encoded commands\n    - Vendor installation scripts that download and run setup code\n    - Administrator one-liners for installing tools\nlevel: high\n"
+      ],
+      "error": null,
+      "scores": [
+        {
+          "valid": true,
+          "tags": true,
+          "logsource": true,
+          "original": true,
+          "logsource_known": true,
+          "logsource_label": "category=process_creation product=windows",
+          "level": "high",
+          "nearest_rule": "Usage Of Web Request Commands And Cmdlets",
+          "similarity": 0.25,
+          "problem": null
+        }
+      ]
+    },
+    {
+      "technique": "T1059.001",
+      "repeat": 1,
+      "rules": [
+        "title: PowerShell With Encoded Command or Download and Execute Keywords\nid: 7f108013-702f-4da9-b301-c94dec8d57b5\nstatus: experimental\ndescription: Detects PowerShell started with a Base64 encoded command or with command line keywords for\n    downloading, decoding or executing code in memory. These are the most common traits of malicious PowerShell\n    execution.\nreferences:\n    - https://attack.mitre.org/techniques/T1059/001\nauthor: SigmaGen\ndate: 2026-12-29\ntags:\n    - attack.execution\n    - attack.t1059.001\nlogsource:\n    category: process_creation\n    product: windows\ndetection:\n    selection_img:\n        Image|endswith:\n            - \\powershell.exe\n            - \\pwsh.exe\n    selection_encoded:\n        CommandLine|re: (?i)\\s[-/\u2013\u2014\u2015]e(c|n[a-z]*)?\\s+[\"']?[A-Za-z0-9+/=]{20,}\n    selection_keywords:\n        CommandLine|contains:\n            - FromBase64String\n            - DownloadString\n            - DownloadData\n            - DownloadFile\n            - Invoke-Expression\n            - IEX(\n            - IEX (\n            - '|IEX'\n            - '| IEX'\n            - Reflection.Assembly\n    condition: selection_img and (selection_encoded or selection_keywords)\nfalsepositives:\n    - Management and deployment tools that pass encoded commands\n    - Legitimate installer or administration scripts that download content\nlevel: medium\n"
+      ],
+      "error": null,
+      "scores": [
+        {
+          "valid": true,
+          "tags": true,
+          "logsource": true,
+          "original": true,
+          "logsource_known": true,
+          "logsource_label": "category=process_creation product=windows",
+          "level": "medium",
+          "nearest_rule": "PowerShell Download and Execution Cradles",
+          "similarity": 0.208,
+          "problem": null
+        }
+      ]
+    },
+    {
+      "technique": "T1059.001",
+      "repeat": 2,
+      "rules": [
+        "title: PowerShell Execution With Encoded Command\nid: 5fbfed84-bdad-4ef6-b622-b5acbac704ca\nstatus: experimental\ndescription: Detects PowerShell started with any abbreviation of the EncodedCommand parameter followed\n    by a Base64 string. Attackers encode commands to hide their content from casual inspection and simple\n    matching.\nreferences:\n    - https://attack.mitre.org/techniques/T1059/001\nauthor: SigmaGen\ndate: 2026-12-29\ntags:\n    - attack.execution\n    - attack.t1059.001\nlogsource:\n    category: process_creation\n    product: windows\ndetection:\n    selection_img:\n        Image|endswith:\n            - \\powershell.exe\n            - \\pwsh.exe\n    selection_enc:\n        CommandLine|re: (?i)\\s[-/\u2013\u2014\u2015]e(c|n(c(o(d(e(d(c(o(m(m(a(n(d)?)?)?)?)?)?)?)?)?)?)?)?)?\\s+[\"']?[A-Za-z0-9+/=]{16,}\n    condition: all of selection_*\nfalsepositives:\n    - Management and deployment tools that pass scripts as encoded commands\n    - Administrator scripts that encode commands to avoid quoting problems\nlevel: medium\n"
+      ],
+      "error": null,
+      "scores": [
+        {
+          "valid": true,
+          "tags": true,
+          "logsource": true,
+          "original": true,
+          "logsource_known": true,
+          "logsource_label": "category=process_creation product=windows",
+          "level": "medium",
+          "nearest_rule": "HackTool - Powerup Write Hijack DLL",
+          "similarity": 0.5,
+          "problem": null
+        }
+      ]
+    },
+    {
+      "technique": "T1078.004",
+      "repeat": 0,
+      "rules": [
+        "title: Successful Cloud Account Sign-In Using Legacy Authentication\nid: d7d6b11f-c201-4ea1-ad37-a2e54d224d0b\nstatus: experimental\ndescription: Detects successful Entra ID sign-ins that use legacy authentication protocols, which cannot\n    enforce multifactor authentication. Attackers with stolen or sprayed passwords use these protocols\n    to access cloud accounts.\nreferences:\n    - https://attack.mitre.org/techniques/T1078/004\nauthor: SigmaGen\ndate: 2026-12-29\ntags:\n    - attack.stealth\n    - attack.persistence\n    - attack.privilege-escalation\n    - attack.initial-access\n    - attack.t1078.004\nlogsource:\n    product: azure\n    service: signinlogs\ndetection:\n    selection:\n        ResultType: 0\n        ClientAppUsed:\n            - Exchange ActiveSync\n            - IMAP4\n            - MAPI Over HTTP\n            - MAPI\n            - POP3\n            - POP\n            - Authenticated SMTP\n            - SMTP\n            - Exchange Web Services\n            - AutoDiscover\n            - Exchange Online PowerShell\n            - Offline Address Book\n            - Outlook Anywhere (RPC over HTTP)\n            - Other clients\n            - Reporting Web Services\n    condition: selection\nfalsepositives:\n    - Older mail clients or devices that still use basic authentication\n    - Service accounts, scanners or applications sending mail through authenticated SMTP\nlevel: medium\n"
+      ],
+      "error": null,
+      "scores": [
+        {
+          "valid": true,
+          "tags": true,
+          "logsource": true,
+          "original": true,
+          "logsource_known": true,
+          "logsource_label": "product=azure service=signinlogs",
+          "level": "medium",
+          "nearest_rule": "Discovery Using AzureHound",
+          "similarity": 0.059,
+          "problem": null
+        }
+      ]
+    },
+    {
+      "technique": "T1078.004",
+      "repeat": 1,
+      "rules": [
+        "title: Successful Cloud Sign-In With Elevated Risk or Legacy Authentication\nid: 66633fec-7957-4cf0-9c95-aeeb30043c64\nstatus: experimental\ndescription: Detects successful Entra ID sign-ins that were rated medium or high risk, or that used a\n    legacy protocol which cannot enforce MFA. Both are common signs of a cloud account being used with\n    stolen or guessed credentials.\nreferences:\n    - https://attack.mitre.org/techniques/T1078/004\nauthor: SigmaGen\ndate: 2026-12-29\ntags:\n    - attack.stealth\n    - attack.persistence\n    - attack.privilege-escalation\n    - attack.initial-access\n    - attack.t1078.004\nlogsource:\n    product: azure\n    service: signinlogs\ndetection:\n    selection_success:\n        ResultType: 0\n    selection_risk:\n        RiskLevelDuringSignIn:\n            - medium\n            - high\n    selection_legacy:\n        ClientAppUsed:\n            - Exchange ActiveSync\n            - IMAP4\n            - POP3\n            - MAPI Over HTTP\n            - Authenticated SMTP\n            - Exchange Web Services\n            - Other clients\n    condition: selection_success and (selection_risk or selection_legacy)\nfalsepositives:\n    - Users travelling or using a new VPN or network\n    - Old mail clients, devices or service accounts that still use legacy protocols\nlevel: medium\n"
+      ],
+      "error": null,
+      "scores": [
+        {
+          "valid": true,
+          "tags": true,
+          "logsource": true,
+          "original": true,
+          "logsource_known": true,
+          "logsource_label": "product=azure service=signinlogs",
+          "level": "medium",
+          "nearest_rule": "Discovery Using AzureHound",
+          "similarity": 0.091,
+          "problem": null
+        }
+      ]
+    },
+    {
+      "technique": "T1078.004",
+      "repeat": 2,
+      "rules": [
+        "title: Successful Entra ID Sign-In Flagged As Risky\nid: 745275c7-177e-4199-b52a-abd2a168161f\nstatus: experimental\ndescription: Detects a successful cloud sign-in that Identity Protection rated medium or high risk at\n    the time of authentication. This can indicate that an attacker is using valid stolen credentials.\nreferences:\n    - https://attack.mitre.org/techniques/T1078/004\nauthor: SigmaGen\ndate: 2026-12-29\ntags:\n    - attack.stealth\n    - attack.persistence\n    - attack.privilege-escalation\n    - attack.initial-access\n    - attack.t1078.004\nlogsource:\n    product: azure\n    service: signinlogs\ndetection:\n    selection:\n        ResultType: 0\n        RiskLevelDuringSignIn:\n            - medium\n            - high\n    condition: selection\nfalsepositives:\n    - Users travelling or connecting through VPNs and anonymising proxies\n    - Sign-ins from new devices or locations that are legitimate\nlevel: medium\n"
+      ],
+      "error": null,
+      "scores": [
+        {
+          "valid": true,
+          "tags": true,
+          "logsource": true,
+          "original": true,
+          "logsource_known": true,
+          "logsource_label": "product=azure service=signinlogs",
+          "level": "medium",
+          "nearest_rule": "Discovery Using AzureHound",
+          "similarity": 0.25,
+          "problem": null
+        }
+      ]
+    },
+    {
+      "technique": "T1105",
+      "repeat": 0,
+      "rules": [
+        "title: File Download Via Common Windows Command-Line Utilities\nid: 5e982b8e-b783-411d-aaa5-c1eb9d071b19\nstatus: experimental\ndescription: Detects certutil, bitsadmin, curl, wget or PowerShell being used to fetch content from a\n    remote URL. Attackers use these readily available tools to bring additional payloads onto a compromised\n    host.\nreferences:\n    - https://attack.mitre.org/techniques/T1105\nauthor: SigmaGen\ndate: 2026-12-29\ntags:\n    - attack.command-and-control\n    - attack.t1105\nlogsource:\n    category: process_creation\n    product: windows\ndetection:\n    selection_certutil_img:\n        Image|endswith: \\certutil.exe\n    selection_certutil_cli:\n        CommandLine|contains|windash:\n            - urlcache\n            - verifyctl\n            - '-URL '\n    selection_bitsadmin:\n        Image|endswith: \\bitsadmin.exe\n        CommandLine|contains|windash:\n            - ' /transfer '\n            - ' /addfile '\n    selection_curl:\n        Image|endswith:\n            - \\curl.exe\n            - \\wget.exe\n        CommandLine|contains:\n            - http://\n            - https://\n            - ftp://\n    selection_curl_output:\n        CommandLine|re: \\s(-[a-zA-Z]*[oO]|--output|--remote-name|--output-document)(\\s|=)\n    selection_powershell:\n        Image|endswith:\n            - \\powershell.exe\n            - \\pwsh.exe\n        CommandLine|contains:\n            - .DownloadFile(\n            - .DownloadString(\n            - .DownloadData(\n            - 'Invoke-WebRequest '\n            - 'iwr '\n            - Start-BitsTransfer\n            - 'Invoke-RestMethod '\n            - 'irm '\n    selection_powershell_2:\n        CommandLine|contains:\n            - http://\n            - https://\n            - ftp://\n    condition: (all of selection_certutil_*) or selection_bitsadmin or (selection_curl and selection_curl_output)\n        or (selection_powershell and selection_powershell_2)\nfalsepositives:\n    - Administrators and developers downloading files with these tools\n    - Software installation and update scripts\n    - Monitoring or automation jobs that query web endpoints\nlevel: medium\n"
+      ],
+      "error": null,
+      "scores": [
+        {
+          "valid": true,
+          "tags": true,
+          "logsource": true,
+          "original": true,
+          "logsource_known": true,
+          "logsource_label": "category=process_creation product=windows",
+          "level": "medium",
+          "nearest_rule": "Suspicious Download from Office Domain",
+          "similarity": 0.259,
+          "problem": null
+        }
+      ]
+    },
+    {
+      "technique": "T1105",
+      "repeat": 1,
+      "rules": [
+        "title: File Download Using Common Windows Command Line Tools\nid: 0fc8e76a-9743-4bbc-b266-e8cbdc7e5ea1\nstatus: experimental\ndescription: Detects certutil, bitsadmin, curl or PowerShell being used to download a file to the host.\n    Adversaries rely on these built-in tools to bring payloads into a compromised environment.\nreferences:\n    - https://attack.mitre.org/techniques/T1105\nauthor: SigmaGen\ndate: 2026-12-29\ntags:\n    - attack.command-and-control\n    - attack.t1105\nlogsource:\n    category: process_creation\n    product: windows\ndetection:\n    selection_certutil:\n        Image|endswith: \\certutil.exe\n        CommandLine|contains:\n            - urlcache\n            - verifyctl\n            - 'URL '\n    selection_certutil_2:\n        CommandLine|contains:\n            - http\n            - ftp\n    selection_bitsadmin:\n        Image|endswith: \\bitsadmin.exe\n        CommandLine|contains|windash:\n            - ' -transfer '\n            - ' -addfile '\n    selection_curl:\n        Image|endswith: \\curl.exe\n        CommandLine|contains:\n            - http\n            - ftp\n        CommandLine|re: \\s(-[a-zA-Z]*[oO]|--output|--remote-name)\n    selection_powershell:\n        Image|endswith:\n            - \\powershell.exe\n            - \\pwsh.exe\n        CommandLine|contains:\n            - .DownloadFile\n            - Start-BitsTransfer\n            - Invoke-WebRequest\n            - 'iwr '\n            - 'wget '\n            - 'curl '\n            - Invoke-RestMethod\n            - 'irm '\n    selection_powershell_2:\n        CommandLine|contains:\n            - .DownloadFile\n            - Start-BitsTransfer\n            - -OutFile\n            - ' -o '\n    condition: ((selection_certutil and selection_certutil_2) or selection_bitsadmin or selection_curl\n        or (selection_powershell and selection_powershell_2))\nfalsepositives:\n    - Administrators and deployment scripts downloading installers or updates\n    - Developer tooling that fetches packages\nlevel: medium\n"
+      ],
+      "error": null,
+      "scores": [
+        {
+          "valid": true,
+          "tags": true,
+          "logsource": true,
+          "original": true,
+          "logsource_known": true,
+          "logsource_label": "category=process_creation product=windows",
+          "level": "medium",
+          "nearest_rule": "Usage Of Web Request Commands And Cmdlets",
+          "similarity": 0.269,
+          "problem": null
+        }
+      ]
+    },
+    {
+      "technique": "T1105",
+      "repeat": 2,
+      "rules": [
+        "title: File Download Via Common Windows Command Line Utilities\nid: 9db3f0d3-47ff-4732-8e71-d327ab025c5a\nstatus: experimental\ndescription: Detects certutil, bitsadmin, curl, wget or PowerShell being used to fetch content from a\n    URL. Attackers use these tools to bring additional payloads onto a compromised host.\nreferences:\n    - https://attack.mitre.org/techniques/T1105\nauthor: SigmaGen\ndate: 2026-12-29\ntags:\n    - attack.command-and-control\n    - attack.t1105\nlogsource:\n    category: process_creation\n    product: windows\ndetection:\n    selection_certutil:\n        Image|endswith: \\certutil.exe\n        CommandLine|contains:\n            - urlcache\n            - verifyctl\n            - 'URL '\n    selection_certutil_url:\n        Image|endswith: \\certutil.exe\n        CommandLine|contains:\n            - http://\n            - https://\n            - ftp://\n    selection_bitsadmin:\n        Image|endswith: \\bitsadmin.exe\n        CommandLine|contains:\n            - /transfer\n            - /addfile\n    selection_curl:\n        Image|endswith:\n            - \\curl.exe\n            - \\wget.exe\n        CommandLine|contains:\n            - http://\n            - https://\n            - ftp://\n        CommandLine|re: \\s(-[a-zA-Z]*[oO]|--output|--remote-name|--output-document)\\b\n    selection_powershell:\n        Image|endswith:\n            - \\powershell.exe\n            - \\pwsh.exe\n        CommandLine|contains:\n            - .DownloadFile(\n            - Invoke-WebRequest\n            - 'iwr '\n            - Invoke-RestMethod\n            - Start-BitsTransfer\n            - 'wget '\n            - 'curl '\n    selection_powershell_2:\n        CommandLine|contains:\n            - http://\n            - https://\n            - ftp://\n    condition: selection_bitsadmin or selection_curl or (selection_powershell and selection_powershell_2)\n        or (selection_certutil and selection_certutil_url)\nfalsepositives:\n    - Administrators downloading installers or updates\n    - Deployment and provisioning scripts\nlevel: medium\n"
+      ],
+      "error": null,
+      "scores": [
+        {
+          "valid": true,
+          "tags": true,
+          "logsource": true,
+          "original": true,
+          "logsource_known": true,
+          "logsource_label": "category=process_creation product=windows",
+          "level": "medium",
+          "nearest_rule": "Suspicious Download from Office Domain",
+          "similarity": 0.32,
+          "problem": null
+        }
+      ]
+    },
+    {
+      "technique": "T1218.011",
+      "repeat": 0,
+      "rules": [
+        "title: Rundll32 Proxy Execution Of Script Or Code From Suspicious Location\nid: 4c9274cc-fda4-4be1-a7bd-1662b9f2f768\nstatus: experimental\ndescription: Detects rundll32.exe running inline script, loading code from user-writable or network paths,\n    or calling exports commonly abused for proxy execution. Attackers use this signed binary to run malicious\n    code while evading application controls.\nreferences:\n    - https://attack.mitre.org/techniques/T1218/011\nauthor: SigmaGen\ndate: 2026-12-29\ntags:\n    - attack.stealth\n    - attack.t1218.011\nlogsource:\n    category: process_creation\n    product: windows\ndetection:\n    selection_img:\n        Image|endswith: \\rundll32.exe\n    selection_cli:\n        CommandLine|contains:\n            - 'javascript:'\n            - 'vbscript:'\n            - RunHTMLApplication\n            - \\AppData\\Local\\Temp\\\n            - \\AppData\\Roaming\\\n            - \\Users\\Public\\\n            - \\Windows\\Temp\\\n            - \\PerfLogs\\\n            - \\Downloads\\\n            - ' \\\\'\n            - comsvcs.dll\n            - FileProtocolHandler\n            - OpenURL\n            - RouteTheCall\n    condition: selection_img and selection_cli\nfalsepositives:\n    - Software installers that run DLLs from temporary folders\n    - Applications installed per user under AppData that call rundll32\n    - Legitimate use of url.dll to open links\nlevel: high\n"
+      ],
+      "error": null,
+      "scores": [
+        {
+          "valid": true,
+          "tags": true,
+          "logsource": true,
+          "original": true,
+          "logsource_known": true,
+          "logsource_label": "category=process_creation product=windows",
+          "level": "high",
+          "nearest_rule": "Suspicious HH.EXE Execution",
+          "similarity": 0.211,
+          "problem": null
+        }
+      ]
+    },
+    {
+      "technique": "T1218.011",
+      "repeat": 1,
+      "rules": [
+        "title: Rundll32 Running Script or Code From Suspicious Location\nid: 5e546874-429e-4fe6-9cde-c75d00a0b359\nstatus: experimental\ndescription: Detects rundll32 invoked with script protocol handlers, or with a DLL in a user-writable\n    directory or on a network share. Adversaries use this to run malicious code through a signed Windows\n    binary.\nreferences:\n    - https://attack.mitre.org/techniques/T1218/011\nauthor: SigmaGen\ndate: 2026-12-29\ntags:\n    - attack.stealth\n    - attack.t1218.011\nlogsource:\n    category: process_creation\n    product: windows\ndetection:\n    selection_img:\n        Image|endswith: \\rundll32.exe\n    selection_cli:\n        CommandLine|contains:\n            - 'javascript:'\n            - 'vbscript:'\n            - RunHTMLApplication\n            - \\AppData\\Local\\Temp\\\n            - \\AppData\\Roaming\\\n            - \\Users\\Public\\\n            - \\Windows\\Temp\\\n            - \\ProgramData\\\n            - \\PerfLogs\\\n            - \\$Recycle.Bin\\\n            - \\Downloads\\\n            - ' \\\\'\n            - ' \"\\\\'\n    condition: all of selection_*\nfalsepositives:\n    - Installers that run DLLs from temporary directories\n    - Vendor software that loads components from AppData or ProgramData\nlevel: medium\n"
+      ],
+      "error": null,
+      "scores": [
+        {
+          "valid": true,
+          "tags": true,
+          "logsource": true,
+          "original": true,
+          "logsource_known": true,
+          "logsource_label": "category=process_creation product=windows",
+          "level": "medium",
+          "nearest_rule": "Suspicious HH.EXE Execution",
+          "similarity": 0.222,
+          "problem": null
+        }
+      ]
+    },
+    {
+      "technique": "T1218.011",
+      "repeat": 2,
+      "rules": [
+        "title: Rundll32 Proxy Execution Of Script, Remote Or User-Writable Content\nid: 0e672412-97b8-4a6f-909b-18eddf44edd3\nstatus: experimental\ndescription: Detects rundll32.exe invoked with script protocol handlers, URLs, DLLs in user-writable directories\n    or other known abuse patterns. Attackers use this signed binary to proxy execution of malicious code.\nreferences:\n    - https://attack.mitre.org/techniques/T1218/011\nauthor: SigmaGen\ndate: 2026-12-29\ntags:\n    - attack.stealth\n    - attack.t1218.011\nlogsource:\n    category: process_creation\n    product: windows\ndetection:\n    selection_img:\n        Image|endswith: \\rundll32.exe\n    selection_cli:\n        CommandLine|contains:\n            - 'javascript:'\n            - 'vbscript:'\n            - RunHTMLApplication\n            - \\AppData\\Local\\Temp\\\n            - \\Users\\Public\\\n            - \\Windows\\Temp\\\n            - \\PerfLogs\\\n            - \\Downloads\\\n            - rundll32.exe \\\\\n            - http://\n            - https://\n            - comsvcs\n            - '#+'\n    condition: all of selection_*\nfalsepositives:\n    - Installers that run DLLs from temporary directories\n    - Legacy applications that use rundll32 with script or URL arguments\nlevel: high\n"
+      ],
+      "error": null,
+      "scores": [
+        {
+          "valid": true,
+          "tags": true,
+          "logsource": true,
+          "original": true,
+          "logsource_known": true,
+          "logsource_label": "category=process_creation product=windows",
+          "level": "high",
+          "nearest_rule": "Suspicious HH.EXE Execution",
+          "similarity": 0.222,
+          "problem": null
+        }
+      ]
+    },
+    {
+      "technique": "T1490",
+      "repeat": 0,
+      "rules": [
+        "title: System Recovery Disabled Or Shadow Copies And Backups Deleted\nid: 3e3fb9d2-b8b9-4a5c-aedf-e5d749fec65f\nstatus: experimental\ndescription: Detects native Windows utilities being used to delete shadow copies or backup catalogs, shrink\n    shadow storage, or disable boot recovery. Ransomware operators do this to prevent victims from restoring\n    their data.\nreferences:\n    - https://attack.mitre.org/techniques/T1490\nauthor: SigmaGen\ndate: 2026-12-29\ntags:\n    - attack.impact\n    - attack.t1490\nlogsource:\n    category: process_creation\n    product: windows\ndetection:\n    selection_vssadmin:\n        Image|endswith: \\vssadmin.exe\n        CommandLine|contains:\n            - delete shadows\n            - resize shadowstorage\n    selection_wmic:\n        Image|endswith: \\wmic.exe\n        CommandLine|contains|all:\n            - shadowcopy\n            - delete\n    selection_wbadmin:\n        Image|endswith: \\wbadmin.exe\n        CommandLine|contains:\n            - delete catalog\n            - delete backup\n            - delete systemstatebackup\n    selection_bcdedit:\n        Image|endswith: \\bcdedit.exe\n        CommandLine|contains:\n            - recoveryenabled no\n            - recoveryenabled off\n            - ignoreallfailures\n    selection_diskshadow:\n        Image|endswith: \\diskshadow.exe\n        CommandLine|contains: delete shadows\n    selection_reagentc:\n        Image|endswith: \\reagentc.exe\n        CommandLine|contains: /disable\n    selection_powershell:\n        CommandLine|contains: Win32_ShadowCopy\n    selection_powershell_2:\n        CommandLine|contains:\n            - Delete\n            - Remove-WmiObject\n            - Remove-CimInstance\n    condition: (selection_vssadmin or selection_wmic or selection_wbadmin or selection_bcdedit or selection_diskshadow\n        or selection_reagentc or (selection_powershell and selection_powershell_2))\nfalsepositives:\n    - Backup software managing its own shadow copies or storage limits\n    - Administrators reclaiming disk space or reconfiguring recovery settings\nlevel: high\n"
+      ],
+      "error": null,
+      "scores": [
+        {
+          "valid": true,
+          "tags": true,
+          "logsource": true,
+          "original": true,
+          "logsource_known": true,
+          "logsource_label": "category=process_creation product=windows",
+          "level": "high",
+          "nearest_rule": "Shadow Copies Deletion Using Operating Systems Utilities",
+          "similarity": 0.139,
+          "problem": null
+        }
+      ]
+    },
+    {
+      "technique": "T1490",
+      "repeat": 1,
+      "rules": [
+        "title: Deletion of Shadow Copies or Disabling of Windows Recovery\nid: febf7bb8-4f8d-4805-9173-c3e56f72fdd9\nstatus: experimental\ndescription: Detects commands that delete or shrink shadow copies, remove backups or turn off boot recovery.\n    Ransomware operators commonly run these before encrypting data to prevent restoration.\nreferences:\n    - https://attack.mitre.org/techniques/T1490\nauthor: SigmaGen\ndate: 2026-12-29\ntags:\n    - attack.impact\n    - attack.t1490\nlogsource:\n    category: process_creation\n    product: windows\ndetection:\n    selection_vssadmin:\n        Image|endswith: \\vssadmin.exe\n        CommandLine|contains:\n            - delete shadows\n            - resize shadowstorage\n    selection_wmic:\n        Image|endswith: \\wmic.exe\n        CommandLine|contains|all:\n            - shadowcopy\n            - delete\n    selection_wbadmin:\n        Image|endswith: \\wbadmin.exe\n        CommandLine|contains:\n            - delete catalog\n            - delete systemstatebackup\n            - delete backup\n    selection_bcdedit:\n        Image|endswith: \\bcdedit.exe\n        CommandLine|contains:\n            - recoveryenabled no\n            - ignoreallfailures\n    selection_reagentc:\n        Image|endswith: \\reagentc.exe\n        CommandLine|contains|windash: ' -disable'\n    selection_powershell:\n        CommandLine|contains: Win32_ShadowCopy\n    selection_powershell_2:\n        CommandLine|contains:\n            - Delete\n            - Remove-WmiObject\n            - Remove-CimInstance\n    condition: (selection_vssadmin or selection_wmic or selection_wbadmin or selection_bcdedit or selection_reagentc\n        or (selection_powershell and selection_powershell_2))\nfalsepositives:\n    - Backup software managing shadow storage or old backups\n    - Administrators freeing disk space or troubleshooting boot problems\nlevel: high\n"
+      ],
+      "error": null,
+      "scores": [
+        {
+          "valid": true,
+          "tags": true,
+          "logsource": true,
+          "original": true,
+          "logsource_known": true,
+          "logsource_label": "category=process_creation product=windows",
+          "level": "high",
+          "nearest_rule": "Deletion of Volume Shadow Copies via WMI with PowerShell",
+          "similarity": 0.115,
+          "problem": null
+        }
+      ]
+    },
+    {
+      "technique": "T1490",
+      "repeat": 2,
+      "rules": [
+        "title: Deletion Of Shadow Copies Or Backups And Disabling Of Windows Recovery\nid: 65aefdba-80e0-40cc-abd5-33071a9e8aee\nstatus: experimental\ndescription: Detects the common utilities used to delete shadow copies and backup catalogs or to disable\n    boot recovery. Ransomware operators do this before encryption to prevent restoration.\nreferences:\n    - https://attack.mitre.org/techniques/T1490\nauthor: SigmaGen\ndate: 2026-12-29\ntags:\n    - attack.impact\n    - attack.t1490\nlogsource:\n    category: process_creation\n    product: windows\ndetection:\n    selection_vss:\n        Image|endswith: \\vssadmin.exe\n        CommandLine|contains:\n            - delete shadows\n            - resize shadowstorage\n    selection_wmic:\n        Image|endswith: \\wmic.exe\n        CommandLine|contains|all:\n            - shadowcopy\n            - delete\n    selection_wbadmin:\n        Image|endswith: \\wbadmin.exe\n        CommandLine|contains:\n            - delete catalog\n            - delete systemstatebackup\n            - delete backup\n    selection_bcdedit:\n        Image|endswith: \\bcdedit.exe\n        CommandLine|contains:\n            - recoveryenabled no\n            - ignoreallfailures\n    selection_diskshadow:\n        Image|endswith: \\diskshadow.exe\n        CommandLine|contains: delete shadows\n    selection_powershell:\n        Image|endswith:\n            - \\powershell.exe\n            - \\pwsh.exe\n        CommandLine|contains: Win32_ShadowCopy\n    selection_powershell_2:\n        CommandLine|contains:\n            - Delete(\n            - .Delete\n            - Remove-WmiObject\n            - Remove-CimInstance\n            - rwmi\n            - rcim\n    condition: (selection_vss or selection_wmic or selection_wbadmin or selection_bcdedit or selection_diskshadow\n        or (selection_powershell and selection_powershell_2))\nfalsepositives:\n    - Backup software managing shadow storage\n    - Administrators cleaning up old backups or shadow copies\nlevel: high\n"
+      ],
+      "error": null,
+      "scores": [
+        {
+          "valid": true,
+          "tags": true,
+          "logsource": true,
+          "original": true,
+          "logsource_known": true,
+          "logsource_label": "category=process_creation product=windows",
+          "level": "high",
+          "nearest_rule": "Shadow Copies Deletion Using Operating Systems Utilities",
+          "similarity": 0.194,
+          "problem": null
+        }
+      ]
+    },
+    {
+      "technique": "T1543.001",
+      "repeat": 0,
+      "rules": [
+        "title: Launch Agent Property List Created Or Modified\nid: 5949e7cb-6efe-4a67-9a89-f64b26c4cf8d\nstatus: experimental\ndescription: Detects property list files being written to user or system-wide LaunchAgents directories.\n    Malware commonly drops a Launch Agent so that its payload runs automatically at each login.\nreferences:\n    - https://attack.mitre.org/techniques/T1543/001\nauthor: SigmaGen\ndate: 2026-12-29\ntags:\n    - attack.persistence\n    - attack.privilege-escalation\n    - attack.t1543.001\nlogsource:\n    category: file_event\n    product: macos\ndetection:\n    selection:\n        TargetFilename|contains: /Library/LaunchAgents/\n        TargetFilename|endswith: .plist\n    filter_main_system:\n        TargetFilename|startswith: /System/Library/LaunchAgents/\n    condition: selection and not 1 of filter_*\nfalsepositives:\n    - Application installers and updaters that register login agents\n    - Device management tools deploying agents\n    - Developers creating their own Launch Agents\nlevel: medium\n"
+      ],
+      "error": null,
+      "scores": [
+        {
+          "valid": true,
+          "tags": true,
+          "logsource": false,
+          "original": true,
+          "logsource_known": true,
+          "logsource_label": "category=file_event product=macos",
+          "level": "medium",
+          "nearest_rule": "MacOS Emond Launch Daemon",
+          "similarity": 0.2,
+          "problem": null
+        }
+      ]
+    },
+    {
+      "technique": "T1543.001",
+      "repeat": 1,
+      "rules": [
+        "title: Launch Agent Property List Created or Modified\nid: 53fc558e-6e60-4faa-92fa-8157b88344a2\nstatus: experimental\ndescription: Detects a plist file being written to a user or system wide LaunchAgents directory. Adversaries\n    add Launch Agents so their payload runs automatically each time a user logs in.\nreferences:\n    - https://attack.mitre.org/techniques/T1543/001\nauthor: SigmaGen\ndate: 2026-12-29\ntags:\n    - attack.persistence\n    - attack.privilege-escalation\n    - attack.t1543.001\nlogsource:\n    category: file_event\n    product: macos\ndetection:\n    selection:\n        TargetFilename|contains: /Library/LaunchAgents/\n        TargetFilename|endswith: .plist\n    filter_main_system:\n        TargetFilename|startswith: /System/\n    condition: selection and not 1 of filter_*\nfalsepositives:\n    - Installation or update of legitimate applications that register Launch Agents\n    - Device management tools deploying agents\nlevel: medium\n"
+      ],
+      "error": null,
+      "scores": [
+        {
+          "valid": true,
+          "tags": true,
+          "logsource": false,
+          "original": true,
+          "logsource_known": true,
+          "logsource_label": "category=file_event product=macos",
+          "level": "medium",
+          "nearest_rule": "MacOS Emond Launch Daemon",
+          "similarity": 0.2,
+          "problem": null
+        }
+      ]
+    },
+    {
+      "technique": "T1543.001",
+      "repeat": 2,
+      "rules": [
+        "title: Launch Agent Plist File Created Or Modified\nid: 4f6983db-454f-4bf0-afcb-148ad6105c6b\nstatus: experimental\ndescription: Detects property list files written to user or system-wide LaunchAgents directories. Attackers\n    place plists there so that their programs run automatically at each logon.\nreferences:\n    - https://attack.mitre.org/techniques/T1543/001\nauthor: SigmaGen\ndate: 2026-12-29\ntags:\n    - attack.persistence\n    - attack.privilege-escalation\n    - attack.t1543.001\nlogsource:\n    category: file_event\n    product: macos\ndetection:\n    selection:\n        TargetFilename|contains: /Library/LaunchAgents/\n        TargetFilename|endswith: .plist\n    filter_main_system:\n        TargetFilename|startswith: /System/\n    filter_main_installer:\n        Image|startswith: /System/Library/\n    condition: selection and not 1 of filter_*\nfalsepositives:\n    - Installation or update of legitimate software that registers a launch agent\n    - Device management tools deploying agents\nlevel: medium\n"
+      ],
+      "error": null,
+      "scores": [
+        {
+          "valid": true,
+          "tags": true,
+          "logsource": false,
+          "original": true,
+          "logsource_known": true,
+          "logsource_label": "category=file_event product=macos",
+          "level": "medium",
+          "nearest_rule": "MacOS Emond Launch Daemon",
+          "similarity": 0.167,
+          "problem": null
+        }
+      ]
+    },
+    {
+      "technique": "T1547.001",
+      "repeat": 0,
+      "rules": [
+        "title: Autorun Registry Value Pointing To Script Interpreter Or User-Writable Path\nid: a206b75c-fd6c-4264-be63-d6cf597b0d1c\nstatus: experimental\ndescription: Detects a Run or RunOnce registry value being set to launch a script interpreter, proxy binary,\n    URL or file in a user-writable location. Attackers use these keys to execute payloads at every logon.\nreferences:\n    - https://attack.mitre.org/techniques/T1547/001\nauthor: SigmaGen\ndate: 2026-12-29\ntags:\n    - attack.persistence\n    - attack.privilege-escalation\n    - attack.t1547.001\nlogsource:\n    category: registry_set\n    product: windows\ndetection:\n    selection_key:\n        TargetObject|contains:\n            - \\Microsoft\\Windows\\CurrentVersion\\Run\\\n            - \\Microsoft\\Windows\\CurrentVersion\\RunOnce\\\n            - \\Microsoft\\Windows\\CurrentVersion\\RunOnceEx\\\n            - \\Microsoft\\Windows\\CurrentVersion\\Policies\\Explorer\\Run\\\n    selection_value:\n        Details|contains:\n            - \\AppData\\\n            - \\Temp\\\n            - \\Users\\Public\\\n            - \\ProgramData\\\n            - \\PerfLogs\\\n            - \\$Recycle.bin\\\n            - \\Downloads\\\n            - '%AppData%'\n            - '%Temp%'\n            - '%Public%'\n            - '%ProgramData%'\n            - powershell\n            - pwsh\n            - cmd /c\n            - cmd.exe /c\n            - mshta\n            - wscript\n            - cscript\n            - rundll32\n            - regsvr32\n            - http://\n            - https://\n    condition: all of selection_*\nfalsepositives:\n    - Legitimate applications installed per user under AppData such as chat or sync clients\n    - Installers that register RunOnce cleanup commands from temporary folders\n    - Administrator logon scripts\nlevel: medium\n"
+      ],
+      "error": null,
+      "scores": [
+        {
+          "valid": true,
+          "tags": true,
+          "logsource": true,
+          "original": true,
+          "logsource_known": true,
+          "logsource_label": "category=registry_set product=windows",
+          "level": "medium",
+          "nearest_rule": "Potential ClickFix Execution Pattern - Registry",
+          "similarity": 0.18,
+          "problem": null
+        }
+      ]
+    },
+    {
+      "technique": "T1547.001",
+      "repeat": 1,
+      "rules": [
+        "title: Run Key Set to Script Interpreter or User-Writable Path\nid: 1407eb50-49b0-46be-841c-c42fac1fc46e\nstatus: experimental\ndescription: Detects a Run or RunOnce registry value pointing to a script interpreter, proxy binary, user-writable\n    directory or URL. Adversaries use these autostart keys to persist across logons.\nreferences:\n    - https://attack.mitre.org/techniques/T1547/001\nauthor: SigmaGen\ndate: 2026-12-29\ntags:\n    - attack.persistence\n    - attack.privilege-escalation\n    - attack.t1547.001\nlogsource:\n    category: registry_set\n    product: windows\ndetection:\n    selection_key:\n        TargetObject|contains:\n            - \\Microsoft\\Windows\\CurrentVersion\\Run\n            - \\Microsoft\\Windows\\CurrentVersion\\Policies\\Explorer\\Run\n    selection_data:\n        Details|contains:\n            - powershell\n            - pwsh\n            - cmd /c\n            - cmd.exe\n            - wscript\n            - cscript\n            - mshta\n            - rundll32\n            - regsvr32\n            - \\AppData\\Local\\Temp\\\n            - \\AppData\\Roaming\\\n            - \\Users\\Public\\\n            - \\Windows\\Temp\\\n            - \\ProgramData\\\n            - \\PerfLogs\\\n            - \\$Recycle.Bin\\\n            - '%TEMP%'\n            - '%APPDATA%'\n            - '%PUBLIC%'\n            - http://\n            - https://\n    condition: all of selection_*\nfalsepositives:\n    - Legitimate applications that autostart from AppData or ProgramData\n    - Installers that use RunOnce with cmd or rundll32 for cleanup\nlevel: medium\n"
+      ],
+      "error": null,
+      "scores": [
+        {
+          "valid": true,
+          "tags": true,
+          "logsource": true,
+          "original": true,
+          "logsource_known": true,
+          "logsource_label": "category=registry_set product=windows",
+          "level": "medium",
+          "nearest_rule": "Persistence Via Disk Cleanup Handler - Autorun",
+          "similarity": 0.226,
+          "problem": null
+        }
+      ]
+    },
+    {
+      "technique": "T1547.001",
+      "repeat": 2,
+      "rules": [
+        "title: Run Key Value Set To Script Interpreter Or User-Writable Path\nid: a3d59845-1b4c-4937-8dea-c94acc5f93e8\nstatus: experimental\ndescription: Detects a Run or RunOnce registry value pointing to a script, script interpreter, proxy binary\n    or user-writable directory. This is a common way to persist malware across logons.\nreferences:\n    - https://attack.mitre.org/techniques/T1547/001\nauthor: SigmaGen\ndate: 2026-12-29\ntags:\n    - attack.persistence\n    - attack.privilege-escalation\n    - attack.t1547.001\nlogsource:\n    category: registry_set\n    product: windows\ndetection:\n    selection:\n        TargetObject|contains:\n            - \\Software\\Microsoft\\Windows\\CurrentVersion\\Run\n            - \\Software\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Run\n            - \\Software\\Microsoft\\Windows\\CurrentVersion\\Policies\\Explorer\\Run\n    selection_susp:\n        Details|contains:\n            - \\AppData\\Local\\Temp\\\n            - \\AppData\\Roaming\\\n            - \\Users\\Public\\\n            - \\Windows\\Temp\\\n            - \\ProgramData\\\n            - \\PerfLogs\\\n            - $Recycle.bin\n            - '%AppData%'\n            - '%Temp%'\n            - '%Public%'\n            - powershell\n            - pwsh\n            - cmd.exe\n            - cmd /c\n            - mshta\n            - wscript\n            - cscript\n            - rundll32\n            - regsvr32\n            - .vbs\n            - .js\n            - .bat\n            - .ps1\n            - .hta\n    condition: all of selection*\nfalsepositives:\n    - Legitimate applications that autostart from AppData or ProgramData\n    - Administrator logon scripts registered in Run keys\nlevel: medium\n"
+      ],
+      "error": null,
+      "scores": [
+        {
+          "valid": true,
+          "tags": true,
+          "logsource": true,
+          "original": true,
+          "logsource_known": true,
+          "logsource_label": "category=registry_set product=windows",
+          "level": "medium",
+          "nearest_rule": "Potential Persistence Via App Paths Default Property",
+          "similarity": 0.297,
+          "problem": null
+        }
+      ]
+    },
+    {
+      "technique": "T1567.002",
+      "repeat": 0,
+      "rules": [
+        "title: File Transfer To Cloud Storage Using Command-Line Sync Tools\nid: 16925a45-319a-4ad5-b254-2c7472463e2c\nstatus: experimental\ndescription: Detects rclone-style copy, sync or move commands aimed at cloud storage remotes, including\n    renamed binaries, and MEGA upload utilities. Attackers, particularly ransomware affiliates, use these\n    tools to exfiltrate large volumes of data before encryption.\nreferences:\n    - https://attack.mitre.org/techniques/T1567/002\nauthor: SigmaGen\ndate: 2026-12-29\ntags:\n    - attack.exfiltration\n    - attack.t1567.002\nlogsource:\n    category: process_creation\n    product: windows\ndetection:\n    selection_rclone_cmd:\n        CommandLine|contains:\n            - ' copy '\n            - ' sync '\n            - ' move '\n            - ' copyto '\n            - ' moveto '\n    selection_rclone_target:\n        CommandLine|contains:\n            - 'mega:'\n            - 'dropbox:'\n            - 'gdrive:'\n            - 'onedrive:'\n            - 's3:'\n            - 'b2:'\n            - 'ftp:'\n            - 'sftp:'\n            - 'remote:'\n            - --transfers\n            - --no-check-certificate\n            - --multi-thread-streams\n            - --ignore-existing\n    selection_rclone_img:\n        CommandLine|contains:\n            - rclone\n            - '--config '\n            - --transfers\n            - --multi-thread-streams\n    selection_megatools:\n        Image|endswith:\n            - \\megacopy.exe\n            - \\megaput.exe\n            - \\megatools.exe\n            - \\mega-put.exe\n    condition: (all of selection_rclone_*) or selection_megatools\nfalsepositives:\n    - Sanctioned backup or migration jobs using rclone\n    - Administrators synchronising data to approved cloud storage\nlevel: high\n"
+      ],
+      "error": null,
+      "scores": [
+        {
+          "valid": true,
+          "tags": true,
+          "logsource": true,
+          "original": true,
+          "logsource_known": true,
+          "logsource_label": "category=process_creation product=windows",
+          "level": "high",
+          "nearest_rule": "PUA - Restic Backup Tool Execution",
+          "similarity": 0.056,
+          "problem": null
+        }
+      ]
+    },
+    {
+      "technique": "T1567.002",
+      "repeat": 1,
+      "rules": [
+        "title: File Upload to Cloud Storage From Command Line\nid: 3e7f178e-f593-4092-a975-6c69787a7663\nstatus: experimental\ndescription: Detects rclone style transfers, MEGA command line uploads and web requests that send files\n    to cloud storage APIs. Data theft operators commonly use these methods to exfiltrate collected files.\nreferences:\n    - https://attack.mitre.org/techniques/T1567/002\nauthor: SigmaGen\ndate: 2026-12-29\ntags:\n    - attack.exfiltration\n    - attack.t1567.002\nlogsource:\n    category: process_creation\n    product: windows\ndetection:\n    selection_rclone_action:\n        CommandLine|contains:\n            - ' copy '\n            - ' sync '\n            - ' move '\n            - ' copyto '\n            - ' moveto '\n    selection_rclone_marker:\n        CommandLine|contains:\n            - rclone\n            - --transfers\n            - --multi-thread-streams\n            - --no-check-certificate\n            - --bwlimit\n            - --ignore-existing\n    selection_mega:\n        CommandLine|contains:\n            - mega-put\n            - 'MEGAclient.exe\" put '\n            - 'megaclient put '\n            - megacopy\n            - megatools put\n    selection_web_tool:\n        CommandLine|contains:\n            - curl\n            - Invoke-WebRequest\n            - Invoke-RestMethod\n            - 'iwr '\n            - 'irm '\n            - UploadFile\n    selection_web_upload:\n        CommandLine|contains:\n            - ' -T '\n            - ' -F '\n            - ' --upload-file'\n            - ' --form'\n            - ' --data-binary'\n            - ' -InFile '\n            - UploadFile\n            - -Method Post\n            - -Method Put\n    selection_web_domain:\n        CommandLine|contains:\n            - dropboxapi.com\n            - googleapis.com/upload\n            - graph.microsoft.com\n            - api.box.com\n            - upload.box.com\n            - mega.nz\n            - amazonaws.com\n            - blob.core.windows.net\n            - storage.googleapis.com\n            - api.pcloud.com\n    condition: all of selection_rclone_* or selection_mega or all of selection_web_*\nfalsepositives:\n    - Sanctioned backup or synchronisation jobs using rclone\n    - Administrators or developers uploading files to company cloud storage\nlevel: medium\n"
+      ],
+      "error": null,
+      "scores": [
+        {
+          "valid": true,
+          "tags": true,
+          "logsource": true,
+          "original": true,
+          "logsource_known": true,
+          "logsource_label": "category=process_creation product=windows",
+          "level": "medium",
+          "nearest_rule": "Usage Of Web Request Commands And Cmdlets",
+          "similarity": 0.111,
+          "problem": null
+        }
+      ]
+    },
+    {
+      "technique": "T1567.002",
+      "repeat": 2,
+      "rules": [
+        "title: Data Upload To Cloud Storage Via Rclone Or MEGA Tools\nid: 429f53a8-00b3-46d3-80a2-9fa498f20ae2\nstatus: experimental\ndescription: Detects file transfer commands run with rclone, including renamed copies identified by its\n    typical options, and MEGA command line clients. Ransomware and data theft actors use these to move\n    collected files to cloud storage.\nreferences:\n    - https://attack.mitre.org/techniques/T1567/002\nauthor: SigmaGen\ndate: 2026-12-29\ntags:\n    - attack.exfiltration\n    - attack.t1567.002\nlogsource:\n    category: process_creation\n    product: windows\ndetection:\n    selection_rclone_img:\n        Image|endswith: \\rclone.exe\n    selection_rclone_cmd:\n        CommandLine|contains:\n            - ' copy '\n            - ' sync '\n            - ' move '\n            - ' copyto '\n            - ' moveto '\n    selection_renamed:\n        CommandLine|contains:\n            - ' copy '\n            - ' sync '\n            - ' move '\n    selection_renamed_2:\n        CommandLine|contains:\n            - --transfers\n            - --multi-thread-streams\n            - --no-check-certificate\n            - --ignore-existing\n            - --bwlimit\n            - --max-age\n    selection_mega:\n        Image|endswith:\n            - \\megacmd.exe\n            - \\megacopy.exe\n            - \\megaput.exe\n            - \\MEGAclient.exe\n    condition: all of selection_rclone_* or (selection_renamed and selection_renamed_2) or selection_mega\nfalsepositives:\n    - Sanctioned backup or synchronisation jobs that use rclone\n    - Users transferring files with MEGA tools where permitted\nlevel: high\n"
+      ],
+      "error": null,
+      "scores": [
+        {
+          "valid": true,
+          "tags": true,
+          "logsource": true,
+          "original": true,
+          "logsource_known": true,
+          "logsource_label": "category=process_creation product=windows",
+          "level": "high",
+          "nearest_rule": "PUA - Rclone Execution",
+          "similarity": 0.088,
+          "problem": null
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "requests": 36,
+    "rules": 36,
+    "valid": 1.0,
+    "tags": 1.0,
+    "logsource": 0.917,
+    "original": 1.0,
+    "all_four": 0.917,
+    "steadiness": {
+      "same_logsource": 0.944,
+      "same_level": 0.833,
+      "field_overlap": 0.778,
+      "detection_overlap": 0.497
+    }
+  }
+}

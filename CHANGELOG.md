@@ -15,6 +15,8 @@ Measured against 0.1.2 on one GitHub Linux machine (Python 3.12, no download cac
 - Works with `anthropic` 1.0 and later, including 2.x. Versions before 1.0 are no longer supported.
 - `temperature` is no longer sent to Claude, because the API stopped accepting it. Claude now
   answers in a fixed format, and SigmaGen fills in the id, date, tags, reference and layout.
+- The prompt asks for the core detection of a technique first, and lists the titles of existing
+  rules so they are not repeated. `evals/` measures the effect.
 - `--n-rules` is now followed. Before, it was ignored and you got one to three rules.
 - Dates are written as `YYYY-MM-DD`, as SigmaHQ does.
 - PyTorch is no longer installed. The same embedding model runs on onnxruntime, with the same

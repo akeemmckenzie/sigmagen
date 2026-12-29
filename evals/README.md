@@ -31,4 +31,32 @@ python evals/score.py evals/results/*.json             # free, can be repeated
 To repeat the comparison with 0.1.2, the last version that used `temperature`, see
 [compare.sh](compare.sh).
 
+## Without an API key
+
+[offline.py](offline.py) writes out the exact prompts, takes answers from any source and runs them
+through the same code and checks. [techniques-unseen.json](techniques-unseen.json) holds 12 more
+techniques drawn at random. Prompts must never be tuned on them, so they show whether an improvement
+is real.
+
+Results of 2026-12-29, 12 techniques x 3 repeats, answered by Claude Sonnet helpers in Claude Code.
+0.1.2 returned three rules per request whatever was asked, so only its first is counted here:
+
+| | 0.1.2 | 0.2.0 | 0.1.2, unseen set | 0.2.0, unseen set |
+|---|---|---|---|---|
+| `valid` | 100% | 100% | 97% | 100% |
+| `tags` | 100% | 100% | 89% | 100% |
+| `logsource` | 92% | 92% | 83% | 92% |
+| `original` | 100% | 100% | 97% | 100% |
+| **All four** | **92%** | **92%** | **67%** | **92%** |
+| Same log source when repeated | 1.00 | 0.94 | 0.89 | 0.94 |
+| Same level when repeated | 0.94 | 0.83 | 0.94 | 0.89 |
+| Detection overlap when repeated | 0.59 | 0.50 | 0.47 | 0.51 |
+
+Read these with care. No request went to the Claude API, so `temperature` played no part, the API's
+format check was not exercised, and the helpers' model is not SigmaGen's default model. Each helper
+answered 12 requests in one sitting. With 36 requests, a few points of difference mean nothing. The
+0.2.0 prompt was tuned on the first set, not on the unseen one. The remaining `logsource` failures
+are file creation for Launch Agents and ransom notes, which is a sensible place to look but not one
+SigmaHQ uses for those techniques.
+
 Results are saved in `results/`, including every rule, so they can be scored again if a check changes.

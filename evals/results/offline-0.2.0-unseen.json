@@ -1,0 +1,816 @@
+{
+  "label": "offline-0.2.0-unseen",
+  "sigmagen": "0.2.0",
+  "model": "Claude Sonnet (plan, not API)",
+  "offline": true,
+  "date": "2026-12-29",
+  "runs": [
+    {
+      "technique": "T1046",
+      "repeat": 0,
+      "rules": [
+        "title: Network Port Scanner Execution on Windows\nid: 9d375f69-cfb0-46df-8bfd-65ae42753218\nstatus: experimental\ndescription: Detects execution of common network and port scanners, including netcat in zero-I/O scan\n    mode. Adversaries use them after initial access to find reachable hosts and services for lateral movement.\nreferences:\n    - https://attack.mitre.org/techniques/T1046\nauthor: SigmaGen\ndate: 2026-12-29\ntags:\n    - attack.discovery\n    - attack.t1046\nlogsource:\n    category: process_creation\n    product: windows\ndetection:\n    selection_img:\n        Image|endswith:\n            - \\nmap.exe\n            - \\zenmap.exe\n            - \\masscan.exe\n            - \\naabu.exe\n            - \\rustscan.exe\n            - \\nimscan.exe\n            - \\netscan.exe\n            - \\advanced_ip_scanner.exe\n            - \\advanced_ip_scanner_console.exe\n            - \\advanced_port_scanner.exe\n            - \\advanced_port_scanner_console.exe\n            - \\angryip.exe\n            - \\ipscan.exe\n    selection_orig:\n        OriginalFileName:\n            - nmap.exe\n            - advanced_ip_scanner.exe\n            - advanced_ip_scanner_console.exe\n            - advanced_port_scanner.exe\n            - advanced_port_scanner_console.exe\n    selection_product:\n        Product:\n            - Nmap\n            - Advanced IP Scanner\n            - Advanced Port Scanner\n            - Angry IP Scanner\n            - Network Scanner\n    selection_netcat_img:\n        Image|endswith:\n            - \\nc.exe\n            - \\nc64.exe\n            - \\ncat.exe\n    selection_netcat_cli:\n        CommandLine|contains:\n            - ' -z '\n            - ' -zv '\n            - ' -vz '\n            - ' -nvz '\n            - ' -znv '\n            - ' -zvn '\n    condition: selection_img or selection_orig or selection_product or all of selection_netcat_*\nfalsepositives:\n    - Network inventory and troubleshooting by administrators\n    - Scheduled scans by vulnerability management tools\nlevel: medium\n"
+      ],
+      "error": null,
+      "scores": [
+        {
+          "valid": true,
+          "tags": true,
+          "logsource": true,
+          "original": true,
+          "logsource_known": true,
+          "logsource_label": "category=process_creation product=windows",
+          "level": "medium",
+          "nearest_rule": "PUA - Nmap/Zenmap Execution",
+          "similarity": 0.091,
+          "problem": null
+        }
+      ]
+    },
+    {
+      "technique": "T1046",
+      "repeat": 1,
+      "rules": [
+        "title: Network Service Scanning via Port Scanner or PowerShell Probe\nid: 041b30d4-7d2e-4ad4-b666-814f2d6bc179\nstatus: experimental\ndescription: Detects execution of common port and service scanners, or PowerShell commands that probe\n    hosts and ports. Attackers scan the network to find services to move laterally to.\nreferences:\n    - https://attack.mitre.org/techniques/T1046\nauthor: SigmaGen\ndate: 2026-12-29\ntags:\n    - attack.discovery\n    - attack.t1046\nlogsource:\n    category: process_creation\n    product: windows\ndetection:\n    selection_tool:\n        Image|endswith:\n            - \\nmap.exe\n            - \\zenmap.exe\n            - \\masscan.exe\n            - \\naabu.exe\n            - \\rustscan.exe\n            - \\advanced_ip_scanner.exe\n            - \\advanced_port_scanner.exe\n            - \\netscan.exe\n            - \\NimScanner.exe\n            - \\portqry.exe\n            - \\fscan.exe\n            - \\fscan64.exe\n            - \\angryip.exe\n            - \\ipscan.exe\n    selection_ofn:\n        OriginalFileName:\n            - nmap.exe\n            - advanced_ip_scanner.exe\n            - advanced_port_scanner.exe\n            - PortQry.exe\n    selection_script:\n        CommandLine|contains:\n            - Invoke-Portscan\n            - Net.Sockets.TcpClient).Connect\n            - Test-NetConnection -ComputerName $\n            - Test-Connection $\n    condition: 1 of selection_*\nfalsepositives:\n    - Network inventory or vulnerability scanning by administrators\n    - Monitoring scripts that test connectivity to servers\nlevel: medium\n"
+      ],
+      "error": null,
+      "scores": [
+        {
+          "valid": true,
+          "tags": true,
+          "logsource": true,
+          "original": true,
+          "logsource_known": true,
+          "logsource_label": "category=process_creation product=windows",
+          "level": "medium",
+          "nearest_rule": "PUA - Nmap/Zenmap Execution",
+          "similarity": 0.13,
+          "problem": null
+        }
+      ]
+    },
+    {
+      "technique": "T1046",
+      "repeat": 2,
+      "rules": [
+        "title: Network Port or Service Scanning Activity\nid: ccb6caad-3cf5-418c-8e94-c2a8afe171e2\nstatus: experimental\ndescription: Detects execution of common port and service scanners, or PowerShell commands that probe\n    network ports. Adversaries scan services to find targets for lateral movement.\nreferences:\n    - https://attack.mitre.org/techniques/T1046\nauthor: SigmaGen\ndate: 2026-12-29\ntags:\n    - attack.discovery\n    - attack.t1046\nlogsource:\n    category: process_creation\n    product: windows\ndetection:\n    selection_img:\n        Image|endswith:\n            - \\nmap.exe\n            - \\zenmap.exe\n            - \\masscan.exe\n            - \\naabu.exe\n            - \\rustscan.exe\n            - \\nimscan.exe\n            - \\advanced_ip_scanner.exe\n            - \\advanced_ip_scanner_console.exe\n            - \\advanced_port_scanner.exe\n            - \\advanced_port_scanner_console.exe\n            - \\netscan.exe\n            - \\portqry.exe\n    selection_ofn:\n        OriginalFileName:\n            - nmap.exe\n            - advanced_ip_scanner.exe\n            - advanced_port_scanner.exe\n            - netscan.exe\n            - PortQry.exe\n    selection_ps:\n        CommandLine|contains:\n            - Net.Sockets.TcpClient\n            - Test-NetConnection\n            - Invoke-Portscan\n    selection_ps_2:\n        CommandLine|contains:\n            - 1..\n            - '-Port '\n            - Invoke-Portscan\n            - foreach\n    condition: (selection_img or selection_ofn or (selection_ps and selection_ps_2))\nfalsepositives:\n    - Network administrators and vulnerability management teams scanning their own networks\n    - Troubleshooting connectivity with Test-NetConnection\nlevel: medium\n"
+      ],
+      "error": null,
+      "scores": [
+        {
+          "valid": true,
+          "tags": true,
+          "logsource": true,
+          "original": true,
+          "logsource_known": true,
+          "logsource_label": "category=process_creation product=windows",
+          "level": "medium",
+          "nearest_rule": "PUA - Nmap/Zenmap Execution",
+          "similarity": 0.125,
+          "problem": null
+        }
+      ]
+    },
+    {
+      "technique": "T1049",
+      "repeat": 0,
+      "rules": [
+        "title: Enumeration of System Network Connections on Windows\nid: b49cdb77-6e19-4e27-9a8e-02edda33f0fb\nstatus: experimental\ndescription: Detects the use of netstat, net use, net session or PowerShell cmdlets to list active network\n    connections and sessions. Adversaries run these during discovery to find remote systems and services\n    in use.\nreferences:\n    - https://attack.mitre.org/techniques/T1049\nauthor: SigmaGen\ndate: 2026-12-29\ntags:\n    - attack.discovery\n    - attack.t1049\nlogsource:\n    category: process_creation\n    product: windows\ndetection:\n    selection_netstat_img:\n        Image|endswith: \\netstat.exe\n    selection_netstat_orig:\n        OriginalFileName: netstat.exe\n    selection_net_img:\n        Image|endswith:\n            - \\net.exe\n            - \\net1.exe\n    selection_net_cli:\n        CommandLine|endswith:\n            - ' use'\n            - ' session'\n            - ' sessions'\n    selection_ps:\n        CommandLine|contains:\n            - Get-NetTCPConnection\n            - Get-NetUDPEndpoint\n            - Get-SmbConnection\n            - Get-SmbSession\n    condition: 1 of selection_netstat_* or all of selection_net_* or selection_ps\nfalsepositives:\n    - Administrators troubleshooting network connectivity\n    - Monitoring, inventory and support scripts\nlevel: low\n"
+      ],
+      "error": null,
+      "scores": [
+        {
+          "valid": true,
+          "tags": true,
+          "logsource": true,
+          "original": true,
+          "logsource_known": true,
+          "logsource_label": "category=process_creation product=windows",
+          "level": "low",
+          "nearest_rule": "System Network Connections Discovery Via Net.EXE",
+          "similarity": 0.267,
+          "problem": null
+        }
+      ]
+    },
+    {
+      "technique": "T1049",
+      "repeat": 1,
+      "rules": [
+        "title: System Network Connections Discovery via Netstat, Net or PowerShell\nid: 727f8c6b-574a-4043-804f-f6d2cdab8d1e\nstatus: experimental\ndescription: Detects commands that list active network connections and SMB sessions using netstat, net.exe\n    or PowerShell cmdlets. Attackers use this output to find reachable systems and active users.\nreferences:\n    - https://attack.mitre.org/techniques/T1049\nauthor: SigmaGen\ndate: 2026-12-29\ntags:\n    - attack.discovery\n    - attack.t1049\nlogsource:\n    category: process_creation\n    product: windows\ndetection:\n    selection_netstat:\n        Image|endswith: \\netstat.exe\n    selection_net_img:\n        Image|endswith:\n            - \\net.exe\n            - \\net1.exe\n    selection_net_cli:\n        CommandLine|endswith:\n            - ' use'\n            - ' session'\n            - ' sessions'\n    selection_ps:\n        CommandLine|contains:\n            - Get-NetTCPConnection\n            - Get-NetUDPEndpoint\n            - Get-SmbSession\n            - Get-SmbConnection\n    condition: selection_netstat or all of selection_net_* or selection_ps\nfalsepositives:\n    - Troubleshooting by administrators and support staff\n    - Monitoring or inventory agents that collect connection state\nlevel: low\n"
+      ],
+      "error": null,
+      "scores": [
+        {
+          "valid": true,
+          "tags": true,
+          "logsource": true,
+          "original": true,
+          "logsource_known": true,
+          "logsource_label": "category=process_creation product=windows",
+          "level": "low",
+          "nearest_rule": "System Network Connections Discovery Via Net.EXE",
+          "similarity": 0.286,
+          "problem": null
+        }
+      ]
+    },
+    {
+      "technique": "T1049",
+      "repeat": 2,
+      "rules": [
+        "title: Network Connections Enumeration Via Built-In Windows Tools\nid: 8e3eb69a-d793-4af3-9d2e-b8931b37a4fa\nstatus: experimental\ndescription: Detects netstat, net use or net session, and PowerShell cmdlets that list active network\n    connections and sessions. Adversaries use this to map communication peers after gaining access.\nreferences:\n    - https://attack.mitre.org/techniques/T1049\nauthor: SigmaGen\ndate: 2026-12-29\ntags:\n    - attack.discovery\n    - attack.t1049\nlogsource:\n    category: process_creation\n    product: windows\ndetection:\n    selection_netstat:\n        Image|endswith: \\netstat.exe\n    selection_net_img:\n        Image|endswith:\n            - \\net.exe\n            - \\net1.exe\n    selection_net_cli:\n        CommandLine|endswith:\n            - ' use'\n            - ' sessions'\n            - ' session'\n    selection_ps:\n        CommandLine|contains:\n            - Get-NetTCPConnection\n            - Get-NetUDPEndpoint\n            - Get-SmbConnection\n            - Get-SmbSession\n    condition: selection_netstat or (selection_net_img and selection_net_cli) or selection_ps\nfalsepositives:\n    - Administrative troubleshooting\n    - Monitoring and inventory scripts\nlevel: low\n"
+      ],
+      "error": null,
+      "scores": [
+        {
+          "valid": true,
+          "tags": true,
+          "logsource": true,
+          "original": true,
+          "logsource_known": true,
+          "logsource_label": "category=process_creation product=windows",
+          "level": "low",
+          "nearest_rule": "System Network Connections Discovery Via Net.EXE",
+          "similarity": 0.286,
+          "problem": null
+        }
+      ]
+    },
+    {
+      "technique": "T1082",
+      "repeat": 0,
+      "rules": [
+        "title: System Information Discovery Commands on Windows\nid: 40e7cac6-c1fd-482b-9de6-14f05f6eee3c\nstatus: experimental\ndescription: Detects built-in commands and queries that collect the operating system, hardware and patch\n    details of a host. Adversaries commonly run them shortly after gaining access to plan further actions.\nreferences:\n    - https://attack.mitre.org/techniques/T1082\nauthor: SigmaGen\ndate: 2026-12-29\ntags:\n    - attack.discovery\n    - attack.t1082\nlogsource:\n    category: process_creation\n    product: windows\ndetection:\n    selection_img:\n        Image|endswith:\n            - \\systeminfo.exe\n            - \\hostname.exe\n    selection_wmic_img:\n        Image|endswith: \\wmic.exe\n    selection_wmic_cli:\n        CommandLine|contains:\n            - ' os get'\n            - ' computersystem get'\n            - ' computersystem list'\n            - ' os list'\n            - ' qfe '\n            - ' bios get'\n            - ' csproduct '\n    selection_ps:\n        CommandLine|contains:\n            - Get-ComputerInfo\n            - Win32_OperatingSystem\n            - Win32_ComputerSystem\n            - Win32_BIOS\n    selection_ver_img:\n        Image|endswith: \\cmd.exe\n    selection_ver_cli:\n        CommandLine|endswith:\n            - /c ver\n            - /c \"ver\"\n    condition: selection_img or all of selection_wmic_* or selection_ps or all of selection_ver_*\nfalsepositives:\n    - Inventory and asset management agents\n    - Administrator troubleshooting and login scripts\nlevel: low\n"
+      ],
+      "error": null,
+      "scores": [
+        {
+          "valid": true,
+          "tags": true,
+          "logsource": true,
+          "original": true,
+          "logsource_known": true,
+          "logsource_label": "category=process_creation product=windows",
+          "level": "low",
+          "nearest_rule": "Hardware Model Reconnaissance Via Wmic.EXE",
+          "similarity": 0.111,
+          "problem": null
+        }
+      ]
+    },
+    {
+      "technique": "T1082",
+      "repeat": 1,
+      "rules": [
+        "title: System Information Discovery via Built-in Windows Utilities\nid: 352658f9-9e14-4ea5-a5ac-e4cb24455dd2\nstatus: experimental\ndescription: Detects collection of operating system and hardware details with systeminfo, hostname, WMIC,\n    PowerShell or the ver command. These are common early steps of host reconnaissance after compromise.\nreferences:\n    - https://attack.mitre.org/techniques/T1082\nauthor: SigmaGen\ndate: 2026-12-29\ntags:\n    - attack.discovery\n    - attack.t1082\nlogsource:\n    category: process_creation\n    product: windows\ndetection:\n    selection_img:\n        Image|endswith:\n            - \\systeminfo.exe\n            - \\hostname.exe\n    selection_wmic_img:\n        Image|endswith: \\wmic.exe\n    selection_wmic_cli:\n        CommandLine|contains:\n            - ' os get'\n            - ' computersystem'\n            - ' bios get'\n            - ' cpu get'\n            - ' qfe '\n            - ' csproduct'\n    selection_ps:\n        CommandLine|contains:\n            - Get-ComputerInfo\n            - Win32_OperatingSystem\n            - Win32_ComputerSystem\n            - Win32_BIOS\n    selection_cmd_img:\n        Image|endswith: \\cmd.exe\n    selection_cmd_cli:\n        CommandLine|endswith:\n            - /c ver\n            - /c \"ver\"\n    condition: selection_img or all of selection_wmic_* or selection_ps or all of selection_cmd_*\nfalsepositives:\n    - Inventory and management agents\n    - Logon scripts and administrator troubleshooting\nlevel: low\n"
+      ],
+      "error": null,
+      "scores": [
+        {
+          "valid": true,
+          "tags": true,
+          "logsource": true,
+          "original": true,
+          "logsource_known": true,
+          "logsource_label": "category=process_creation product=windows",
+          "level": "low",
+          "nearest_rule": "Computer System Reconnaissance Via Wmic.EXE",
+          "similarity": 0.118,
+          "problem": null
+        }
+      ]
+    },
+    {
+      "technique": "T1082",
+      "repeat": 2,
+      "rules": [
+        "title: System Information Discovery Via Windows Utilities\nid: 3b44829f-9b46-4d57-bef0-6842f63c0422\nstatus: experimental\ndescription: Detects execution of built-in commands that collect operating system, hardware and patch\n    details. Adversaries run these shortly after access to plan further actions.\nreferences:\n    - https://attack.mitre.org/techniques/T1082\nauthor: SigmaGen\ndate: 2026-12-29\ntags:\n    - attack.discovery\n    - attack.t1082\nlogsource:\n    category: process_creation\n    product: windows\ndetection:\n    selection_img:\n        Image|endswith:\n            - \\systeminfo.exe\n            - \\hostname.exe\n    selection_wmic_img:\n        Image|endswith: \\wmic.exe\n    selection_wmic_cli:\n        CommandLine|contains:\n            - ' os get'\n            - ' computersystem get'\n            - ' bios get'\n            - ' cpu get'\n            - ' qfe '\n            - ' csproduct '\n    selection_ps:\n        CommandLine|contains:\n            - Get-ComputerInfo\n            - Win32_OperatingSystem\n            - Win32_ComputerSystem\n            - Win32_BIOS\n            - '[System.Environment]::OSVersion'\n    selection_ver_img:\n        Image|endswith: \\cmd.exe\n    selection_ver_cli:\n        CommandLine|endswith:\n            - /c ver\n            - /c \"ver\"\n    condition: selection_img or all of selection_wmic_* or selection_ps or all of selection_ver_*\nfalsepositives:\n    - Inventory and management agents\n    - Administrators and support scripts\nlevel: low\n"
+      ],
+      "error": null,
+      "scores": [
+        {
+          "valid": true,
+          "tags": true,
+          "logsource": true,
+          "original": true,
+          "logsource_known": true,
+          "logsource_label": "category=process_creation product=windows",
+          "level": "low",
+          "nearest_rule": "Hardware Model Reconnaissance Via Wmic.EXE",
+          "similarity": 0.111,
+          "problem": null
+        }
+      ]
+    },
+    {
+      "technique": "T1187",
+      "repeat": 0,
+      "rules": [
+        "title: Anonymous Access to RPC Pipes Used for Authentication Coercion\nid: 768d12ca-5137-42a9-86a3-2e2ea26ed178\nstatus: experimental\ndescription: Detects anonymous access over IPC$ to named pipes abused by coercion tools such as PetitPotam,\n    DFSCoerce, ShadowCoerce and Coercer. A successful coercion makes the target authenticate to an attacker\n    host, enabling NTLM relay or credential capture.\nreferences:\n    - https://attack.mitre.org/techniques/T1187\nauthor: SigmaGen\ndate: 2026-12-29\ntags:\n    - attack.credential-access\n    - attack.t1187\nlogsource:\n    product: windows\n    service: security\ndetection:\n    selection:\n        EventID: 5145\n        ShareName|endswith: \\IPC$\n        RelativeTargetName:\n            - lsarpc\n            - efsrpc\n            - lsass\n            - netlogon\n            - samr\n            - netdfs\n            - FssagentRpc\n        SubjectUserName: ANONYMOUS LOGON\n    condition: selection\nfalsepositives:\n    - Legacy systems or appliances that use null sessions\n    - Vulnerability scanners probing anonymous pipe access\nlevel: medium\n"
+      ],
+      "error": null,
+      "scores": [
+        {
+          "valid": true,
+          "tags": true,
+          "logsource": true,
+          "original": true,
+          "logsource_known": true,
+          "logsource_label": "product=windows service=security",
+          "level": "medium",
+          "nearest_rule": "Possible PetitPotam Coerce Authentication Attempt",
+          "similarity": 0.364,
+          "problem": null
+        }
+      ]
+    },
+    {
+      "technique": "T1187",
+      "repeat": 1,
+      "rules": [
+        "title: Anonymous Access to Named Pipes Used for Authentication Coercion\nid: 6ef418e7-dd78-4449-871e-df2b0ebb0787\nstatus: experimental\ndescription: Detects anonymous access over IPC$ to named pipes abused by coercion tools such as PetitPotam,\n    DFSCoerce, ShadowCoerce and PrinterBug. Coerced machine authentication can be relayed to take over\n    the domain.\nreferences:\n    - https://attack.mitre.org/techniques/T1187\nauthor: SigmaGen\ndate: 2026-12-29\ntags:\n    - attack.credential-access\n    - attack.t1187\nlogsource:\n    product: windows\n    service: security\ndetection:\n    selection:\n        EventID: 5145\n        ShareName|endswith: \\IPC$\n        RelativeTargetName:\n            - lsarpc\n            - efsrpc\n            - lsass\n            - netlogon\n            - samr\n            - netdfs\n            - FssagentRpc\n            - spoolss\n        SubjectUserName: ANONYMOUS LOGON\n    condition: selection\nfalsepositives:\n    - Legacy systems or appliances that use anonymous RPC access\n    - Vulnerability scanners probing named pipes\nlevel: high\n"
+      ],
+      "error": null,
+      "scores": [
+        {
+          "valid": true,
+          "tags": true,
+          "logsource": true,
+          "original": true,
+          "logsource_known": true,
+          "logsource_label": "product=windows service=security",
+          "level": "high",
+          "nearest_rule": "Possible PetitPotam Coerce Authentication Attempt",
+          "similarity": 0.333,
+          "problem": null
+        }
+      ]
+    },
+    {
+      "technique": "T1187",
+      "repeat": 2,
+      "rules": [
+        "title: Access to Named Pipes Abused for Coerced Authentication\nid: d83cb503-b34c-4ff7-8c7b-bf24bd265a63\nstatus: experimental\ndescription: Detects remote access to RPC named pipes used by PetitPotam, DFSCoerce, ShadowCoerce and\n    similar tools to force a host to authenticate to an attacker. The captured authentication can be relayed\n    or cracked.\nreferences:\n    - https://attack.mitre.org/techniques/T1187\nauthor: SigmaGen\ndate: 2026-12-29\ntags:\n    - attack.credential-access\n    - attack.t1187\nlogsource:\n    product: windows\n    service: security\ndetection:\n    selection_share:\n        EventID: 5145\n        ShareName|endswith: \\IPC$\n    selection_coerce_pipe:\n        RelativeTargetName:\n            - efsrpc\n            - netdfs\n            - FssagentRpc\n    selection_anon:\n        SubjectUserName: ANONYMOUS LOGON\n        RelativeTargetName:\n            - lsarpc\n            - lsass\n            - efsrpc\n            - samr\n            - netlogon\n            - netdfs\n            - spoolss\n            - FssagentRpc\n    filter_main_machine:\n        SubjectUserName|endswith: $\n    condition: selection_share and ((selection_coerce_pipe and not filter_main_machine) or selection_anon)\nfalsepositives:\n    - Legitimate DFS or shadow copy administration from user accounts\n    - Legacy applications using anonymous RPC access\nlevel: high\n"
+      ],
+      "error": null,
+      "scores": [
+        {
+          "valid": true,
+          "tags": true,
+          "logsource": true,
+          "original": true,
+          "logsource_known": true,
+          "logsource_label": "product=windows service=security",
+          "level": "high",
+          "nearest_rule": "Possible PetitPotam Coerce Authentication Attempt",
+          "similarity": 0.308,
+          "problem": null
+        }
+      ]
+    },
+    {
+      "technique": "T1486",
+      "repeat": 0,
+      "rules": [
+        "title: Ransom Note or Encrypted File Extension Created\nid: 6c17ab08-3d25-4a7b-9ef5-14b6c03fa373\nstatus: experimental\ndescription: Detects creation of files named like ransom notes or carrying extensions typically appended\n    to encrypted data. These artefacts indicate ransomware that is encrypting files for impact.\nreferences:\n    - https://attack.mitre.org/techniques/T1486\nauthor: SigmaGen\ndate: 2026-12-29\ntags:\n    - attack.impact\n    - attack.t1486\nlogsource:\n    category: file_event\n    product: windows\ndetection:\n    selection_note_name:\n        TargetFilename|contains:\n            - how_to_decrypt\n            - how-to-decrypt\n            - how to decrypt\n            - decrypt_instruction\n            - decrypt-instruction\n            - how_to_recover\n            - how-to-recover\n            - how to restore\n            - how_to_restore\n            - restore_files\n            - restore-my-files\n            - recover_files\n            - recover-files\n            - your_files_are_encrypted\n            - files_encrypted\n            - '!!readme'\n            - readme_for_decrypt\n    selection_note_ext:\n        TargetFilename|endswith:\n            - .txt\n            - .hta\n            - .html\n            - .htm\n    selection_encrypted_ext:\n        TargetFilename|endswith:\n            - .encrypted\n            - .locked\n            - .crypted\n            - .crypt\n            - .encrypt\n            - .enc_\n            - .ransom\n            - .lockbit\n    condition: all of selection_note_* or selection_encrypted_ext\nfalsepositives:\n    - Legitimate encryption or backup software using similar extensions\n    - Documentation about data recovery saved by users\nlevel: high\n"
+      ],
+      "error": null,
+      "scores": [
+        {
+          "valid": true,
+          "tags": true,
+          "logsource": false,
+          "original": true,
+          "logsource_known": true,
+          "logsource_label": "category=file_event product=windows",
+          "level": "high",
+          "nearest_rule": "Suspicious File Created Via OneNote Application",
+          "similarity": 0.068,
+          "problem": null
+        }
+      ]
+    },
+    {
+      "technique": "T1486",
+      "repeat": 1,
+      "rules": [
+        "title: Ransom Note or Encrypted File Extension Created\nid: 93b6fdf4-6675-4aa6-a430-b8cdc3e38f1b\nstatus: experimental\ndescription: Detects creation of files with typical ransom note names or extensions appended by ransomware.\n    Either can indicate that data is being encrypted for impact.\nreferences:\n    - https://attack.mitre.org/techniques/T1486\nauthor: SigmaGen\ndate: 2026-12-29\ntags:\n    - attack.impact\n    - attack.t1486\nlogsource:\n    category: file_event\n    product: windows\ndetection:\n    selection_note_name:\n        TargetFilename|contains:\n            - how_to_decrypt\n            - how-to-decrypt\n            - how to decrypt\n            - how_to_recover\n            - how to recover\n            - how_to_restore\n            - decrypt_instruction\n            - decrypt_files\n            - decrypt_my_files\n            - recover_files\n            - recover-files\n            - restore_files\n            - restore-my-files\n            - files_encrypted\n            - your_files_are_encrypted\n    selection_note_ext:\n        TargetFilename|endswith:\n            - .txt\n            - .hta\n            - .html\n            - .htm\n    selection_extension:\n        TargetFilename|endswith:\n            - .encrypted\n            - .locked\n            - .crypted\n            - .crypt\n            - .enc1\n            - .locky\n            - .lockbit\n            - .ryuk\n            - .conti\n            - .akira\n    condition: all of selection_note_* or selection_extension\nfalsepositives:\n    - Encryption or backup software that uses similar extensions\n    - Documentation about data recovery saved by users\nlevel: high\n"
+      ],
+      "error": null,
+      "scores": [
+        {
+          "valid": true,
+          "tags": true,
+          "logsource": false,
+          "original": true,
+          "logsource_known": true,
+          "logsource_label": "category=file_event product=windows",
+          "level": "high",
+          "nearest_rule": "Suspicious File Created Via OneNote Application",
+          "similarity": 0.068,
+          "problem": null
+        }
+      ]
+    },
+    {
+      "technique": "T1486",
+      "repeat": 2,
+      "rules": [
+        "title: Ransom Note or Encrypted File Extension Created\nid: ed139d1f-c49d-4f08-bcb5-21aced2ce6f7\nstatus: experimental\ndescription: Detects creation of files named like ransom notes or carrying extensions commonly appended\n    by ransomware. These are direct signs that data is being encrypted for impact.\nreferences:\n    - https://attack.mitre.org/techniques/T1486\nauthor: SigmaGen\ndate: 2026-12-29\ntags:\n    - attack.impact\n    - attack.t1486\nlogsource:\n    category: file_event\n    product: windows\ndetection:\n    selection_note_name:\n        TargetFilename|contains:\n            - decrypt\n            - how_to_restore\n            - how-to-restore\n            - how to restore\n            - restore_files\n            - restore-my-files\n            - recover_files\n            - how_to_recover\n            - ransom\n    selection_note_ext:\n        TargetFilename|endswith:\n            - .txt\n            - .hta\n            - .html\n            - .htm\n    selection_encrypted:\n        TargetFilename|endswith:\n            - .encrypted\n            - .locked\n            - .crypted\n            - .crypt\n            - .enc.locked\n            - .locky\n            - .lockbit\n            - .ryk\n            - .conti\n    condition: all of selection_note_* or selection_encrypted\nfalsepositives:\n    - Encryption or backup software using similar extensions\n    - Documentation about decryption or file recovery\nlevel: high\n"
+      ],
+      "error": null,
+      "scores": [
+        {
+          "valid": true,
+          "tags": true,
+          "logsource": false,
+          "original": true,
+          "logsource_known": true,
+          "logsource_label": "category=file_event product=windows",
+          "level": "high",
+          "nearest_rule": "Suspicious File Created Via OneNote Application",
+          "similarity": 0.081,
+          "problem": null
+        }
+      ]
+    },
+    {
+      "technique": "T1548.002",
+      "repeat": 0,
+      "rules": [
+        "title: Elevated Interpreter Spawned by Auto-Elevating Windows Binary\nid: af0fade4-aff6-4491-a8a7-749dfac8fc7e\nstatus: experimental\ndescription: Detects a command shell or script host running elevated as a child of a Windows binary known\n    to be abused for UAC bypass. This pattern follows registry hijack and similar techniques that run\n    attacker code without a consent prompt.\nreferences:\n    - https://attack.mitre.org/techniques/T1548/002\nauthor: SigmaGen\ndate: 2026-12-29\ntags:\n    - attack.privilege-escalation\n    - attack.t1548.002\nlogsource:\n    category: process_creation\n    product: windows\ndetection:\n    selection_parent:\n        ParentImage|endswith:\n            - \\fodhelper.exe\n            - \\computerdefaults.exe\n            - \\eventvwr.exe\n            - \\sdclt.exe\n            - \\wsreset.exe\n            - \\slui.exe\n            - \\cmstp.exe\n    selection_child:\n        Image|endswith:\n            - \\cmd.exe\n            - \\powershell.exe\n            - \\pwsh.exe\n            - \\wscript.exe\n            - \\cscript.exe\n            - \\mshta.exe\n            - \\rundll32.exe\n            - \\regsvr32.exe\n            - \\reg.exe\n    selection_integrity:\n        IntegrityLevel:\n            - High\n            - System\n            - S-1-16-12288\n            - S-1-16-16384\n    condition: all of selection_*\nfalsepositives:\n    - Rare administrative scripts or installers launched through these binaries\nlevel: high\n"
+      ],
+      "error": null,
+      "scores": [
+        {
+          "valid": true,
+          "tags": true,
+          "logsource": true,
+          "original": true,
+          "logsource_known": true,
+          "logsource_label": "category=process_creation product=windows",
+          "level": "high",
+          "nearest_rule": "Suspicious ArcSOC.exe Child Process",
+          "similarity": 0.348,
+          "problem": null
+        }
+      ]
+    },
+    {
+      "technique": "T1548.002",
+      "repeat": 1,
+      "rules": [
+        "title: Registry Hijack of Keys Abused for UAC Bypass\nid: 8a4888c7-4df2-4b52-9395-321b9c75871f\nstatus: experimental\ndescription: Detects per-user registry values that auto-elevating Windows binaries read, such as ms-settings\n    and mscfile command handlers or environment overrides. Setting them lets an attacker run code elevated\n    without a UAC prompt.\nreferences:\n    - https://attack.mitre.org/techniques/T1548/002\nauthor: SigmaGen\ndate: 2026-12-29\ntags:\n    - attack.privilege-escalation\n    - attack.t1548.002\nlogsource:\n    category: registry_set\n    product: windows\ndetection:\n    selection:\n        TargetObject|contains:\n            - \\ms-settings\\shell\\open\\command\\\n            - \\ms-settings\\CurVer\\\n            - \\mscfile\\shell\\open\\command\\\n            - \\exefile\\shell\\runas\\command\\\n            - \\exefile\\shell\\open\\command\\\n            - \\Folder\\shell\\open\\command\\\n            - \\AppX82a6gwre4fdg3bt635tn5ctqjf8msdd2\\Shell\\open\\command\\\n    selection_env:\n        TargetObject|endswith:\n            - \\Environment\\windir\n            - \\Environment\\systemroot\n            - \\Environment\\COR_PROFILER_PATH\n            - \\App Paths\\control.exe\\(Default)\n    selection_hive:\n        TargetObject|startswith: HKU\\\n    filter_default:\n        Details: '\"%1\" %*'\n    condition: (selection and selection_hive or selection_env and selection_hive) and not filter_default\nfalsepositives:\n    - Software installers that register per-user file handlers\nlevel: high\n"
+      ],
+      "error": null,
+      "scores": [
+        {
+          "valid": true,
+          "tags": true,
+          "logsource": true,
+          "original": true,
+          "logsource_known": true,
+          "logsource_label": "category=registry_set product=windows",
+          "level": "high",
+          "nearest_rule": "Bypass UAC Using SilentCleanup Task",
+          "similarity": 0.071,
+          "problem": null
+        }
+      ]
+    },
+    {
+      "technique": "T1548.002",
+      "repeat": 2,
+      "rules": [
+        "title: Elevated Process Spawned by Auto-Elevating Windows Binary\nid: 3ad79a92-3ee2-463b-9656-28634f1fc380\nstatus: experimental\ndescription: Detects elevated child processes of auto-elevating binaries that are commonly hijacked to\n    bypass User Account Control. An unexpected child indicates code ran elevated without a consent prompt.\nreferences:\n    - https://attack.mitre.org/techniques/T1548/002\nauthor: SigmaGen\ndate: 2026-12-29\ntags:\n    - attack.privilege-escalation\n    - attack.t1548.002\nlogsource:\n    category: process_creation\n    product: windows\ndetection:\n    selection:\n        ParentImage|endswith:\n            - \\fodhelper.exe\n            - \\computerdefaults.exe\n            - \\eventvwr.exe\n            - \\sdclt.exe\n            - \\slui.exe\n            - \\wsreset.exe\n        IntegrityLevel:\n            - High\n            - System\n            - S-1-16-12288\n            - S-1-16-16384\n    filter_main_legit:\n        Image|endswith:\n            - \\mmc.exe\n            - \\WerFault.exe\n            - \\control.exe\n            - \\sdclt.exe\n            - \\SystemSettings.exe\n        Image|startswith: C:\\Windows\\\n    condition: selection and not 1 of filter_*\nfalsepositives:\n    - Rare legitimate child processes launched from these utilities by users\nlevel: high\n"
+      ],
+      "error": null,
+      "scores": [
+        {
+          "valid": true,
+          "tags": true,
+          "logsource": true,
+          "original": true,
+          "logsource_known": true,
+          "logsource_label": "category=process_creation product=windows",
+          "level": "high",
+          "nearest_rule": "UAC Bypass Using ChangePK and SLUI",
+          "similarity": 0.294,
+          "problem": null
+        }
+      ]
+    },
+    {
+      "technique": "T1552.001",
+      "repeat": 0,
+      "rules": [
+        "title: Search for Passwords in Files via Command Line\nid: 4ee47e18-ade1-479b-9361-b4121891c76c\nstatus: experimental\ndescription: Detects findstr, find or PowerShell Select-String searching for password-related strings,\n    as well as LaZagne execution. Adversaries hunt files and scripts for stored credentials to use in\n    privilege escalation and lateral movement.\nreferences:\n    - https://attack.mitre.org/techniques/T1552/001\nauthor: SigmaGen\ndate: 2026-12-29\ntags:\n    - attack.credential-access\n    - attack.t1552.001\nlogsource:\n    category: process_creation\n    product: windows\ndetection:\n    selection_tool_img:\n        Image|endswith:\n            - \\findstr.exe\n            - \\find.exe\n    selection_tool_cli:\n        CommandLine|contains:\n            - password\n            - passwd\n            - pwd=\n            - cpassword\n            - apikey\n            - api_key\n            - secret\n    selection_ps_search:\n        CommandLine|contains:\n            - Select-String\n            - 'sls '\n    selection_ps_term:\n        CommandLine|contains:\n            - password\n            - passwd\n            - pwd=\n            - cpassword\n            - apikey\n            - api_key\n            - secret\n    selection_lazagne:\n        Image|endswith: \\lazagne.exe\n    condition: all of selection_tool_* or all of selection_ps_* or selection_lazagne\nfalsepositives:\n    - Administrators or auditors searching configuration files and logs\n    - Developer build or secret scanning scripts\nlevel: medium\n"
+      ],
+      "error": null,
+      "scores": [
+        {
+          "valid": true,
+          "tags": true,
+          "logsource": true,
+          "original": true,
+          "logsource_known": true,
+          "logsource_label": "category=process_creation product=windows",
+          "level": "medium",
+          "nearest_rule": "Sysmon Discovery Via Default Driver Altitude Using Findstr.EXE",
+          "similarity": 0.133,
+          "problem": null
+        }
+      ]
+    },
+    {
+      "technique": "T1552.001",
+      "repeat": 1,
+      "rules": [
+        "title: Search for Passwords in Files via Findstr, Select-String or LaZagne\nid: 24bcad22-4f4a-46d7-b517-86413289e76c\nstatus: experimental\ndescription: Detects command lines that search file contents for password strings, or run LaZagne. Attackers\n    harvest plaintext credentials from scripts and configuration files to escalate and move laterally.\nreferences:\n    - https://attack.mitre.org/techniques/T1552/001\nauthor: SigmaGen\ndate: 2026-12-29\ntags:\n    - attack.credential-access\n    - attack.t1552.001\nlogsource:\n    category: process_creation\n    product: windows\ndetection:\n    selection_tool_img:\n        Image|endswith:\n            - \\findstr.exe\n            - \\find.exe\n    selection_tool_cli:\n        CommandLine|contains:\n            - password\n            - passwd\n            - passw\n            - pwd=\n            - cpassword\n    selection_ps_cmd:\n        CommandLine|contains:\n            - Select-String\n            - 'sls '\n    selection_ps_word:\n        CommandLine|contains:\n            - password\n            - passwd\n            - pwd=\n            - cpassword\n    selection_lazagne:\n        CommandLine|contains: laZagne\n    condition: all of selection_tool_* or all of selection_ps_* or selection_lazagne\nfalsepositives:\n    - Administrators or developers auditing configuration files for secrets\n    - Compliance scanning scripts\nlevel: medium\n"
+      ],
+      "error": null,
+      "scores": [
+        {
+          "valid": true,
+          "tags": true,
+          "logsource": true,
+          "original": true,
+          "logsource_known": true,
+          "logsource_label": "category=process_creation product=windows",
+          "level": "medium",
+          "nearest_rule": "Credentials In Files",
+          "similarity": 0.182,
+          "problem": null
+        }
+      ]
+    },
+    {
+      "technique": "T1552.001",
+      "repeat": 2,
+      "rules": [
+        "title: Search for Credentials in Files Via Command Line\nid: 9540f24b-9160-4261-97f8-a6fd65e12054\nstatus: experimental\ndescription: Detects findstr, find or Select-String searching for password-related strings, and execution\n    of LaZagne. Adversaries search files for stored credentials to expand access.\nreferences:\n    - https://attack.mitre.org/techniques/T1552/001\nauthor: SigmaGen\ndate: 2026-12-29\ntags:\n    - attack.credential-access\n    - attack.t1552.001\nlogsource:\n    category: process_creation\n    product: windows\ndetection:\n    selection_tool_img:\n        Image|endswith:\n            - \\findstr.exe\n            - \\find.exe\n    selection_tool_cli:\n        CommandLine|contains:\n            - password\n            - passwd\n            - pwd=\n            - cpassword\n            - apikey\n            - secret\n    selection_ps:\n        CommandLine|contains:\n            - Select-String\n            - 'sls '\n    selection_ps_2:\n        CommandLine|contains:\n            - password\n            - passwd\n            - pwd=\n            - cpassword\n            - apikey\n            - secret\n    selection_lazagne:\n        CommandLine|contains: lazagne\n    condition: all of selection_tool_* or (selection_ps and selection_ps_2) or selection_lazagne\nfalsepositives:\n    - Administrators or developers auditing code and configuration files\n    - Security scanning scripts\nlevel: medium\n"
+      ],
+      "error": null,
+      "scores": [
+        {
+          "valid": true,
+          "tags": true,
+          "logsource": true,
+          "original": true,
+          "logsource_known": true,
+          "logsource_label": "category=process_creation product=windows",
+          "level": "medium",
+          "nearest_rule": "Credentials In Files",
+          "similarity": 0.167,
+          "problem": null
+        }
+      ]
+    },
+    {
+      "technique": "T1558",
+      "repeat": 0,
+      "rules": [
+        "title: Kerberos Ticket Theft or Forging Commands\nid: 2a6e32f0-8174-4c71-9320-472233bcbaeb\nstatus: experimental\ndescription: Detects command lines of Mimikatz and Rubeus style tooling used to dump, request, forge or\n    inject Kerberos tickets. Such activity gives an attacker the ability to impersonate users and move\n    laterally.\nreferences:\n    - https://attack.mitre.org/techniques/T1558\nauthor: SigmaGen\ndate: 2026-12-29\ntags:\n    - attack.credential-access\n    - attack.t1558\nlogsource:\n    category: process_creation\n    product: windows\ndetection:\n    selection_mimikatz:\n        CommandLine|contains:\n            - kerberos::golden\n            - kerberos::ptt\n            - kerberos::list\n            - kerberos::ask\n            - sekurlsa::tickets\n            - sekurlsa::ekeys\n            - lsadump::dcsync /user:krbtgt\n    selection_rubeus_verb:\n        CommandLine|contains:\n            - ' asktgt '\n            - ' asktgs '\n            - ' kerberoast'\n            - ' asreproast'\n            - ' s4u '\n            - ' ptt /'\n            - ' golden /'\n            - ' silver /'\n            - ' diamond /'\n            - ' tgtdeleg'\n            - ' monitor /interval'\n            - ' harvest /'\n    selection_rubeus_arg:\n        CommandLine|contains:\n            - '/user:'\n            - '/ticket:'\n            - '/rc4:'\n            - '/aes256:'\n            - /nowrap\n            - '/service:'\n            - '/interval:'\n            - '/outfile:'\n            - '/format:'\n    selection_rubeus_img:\n        Image|endswith: \\Rubeus.exe\n    condition: selection_mimikatz or (selection_rubeus_verb and selection_rubeus_arg) or selection_rubeus_img\nfalsepositives:\n    - Authorised penetration tests or red team exercises\nlevel: high\n"
+      ],
+      "error": null,
+      "scores": [
+        {
+          "valid": true,
+          "tags": true,
+          "logsource": true,
+          "original": true,
+          "logsource_known": true,
+          "logsource_label": "category=process_creation product=windows",
+          "level": "high",
+          "nearest_rule": "HackTool - Rubeus Execution",
+          "similarity": 0.068,
+          "problem": null
+        }
+      ]
+    },
+    {
+      "technique": "T1558",
+      "repeat": 1,
+      "rules": [
+        "title: Kerberos Ticket Theft or Forgery Command Line\nid: 904e5063-2b59-46f6-b5ba-9d72ce8f4c5f\nstatus: experimental\ndescription: Detects command-line arguments of Mimikatz, Rubeus and Impacket used to request, export,\n    forge or inject Kerberos tickets. Stolen or forged tickets give access to services without the account\n    password.\nreferences:\n    - https://attack.mitre.org/techniques/T1558\nauthor: SigmaGen\ndate: 2026-12-29\ntags:\n    - attack.credential-access\n    - attack.t1558\nlogsource:\n    category: process_creation\n    product: windows\ndetection:\n    selection_mimikatz:\n        CommandLine|contains:\n            - kerberos::golden\n            - kerberos::silver\n            - kerberos::ptt\n            - kerberos::list\n            - kerberos::tgt\n            - sekurlsa::tickets\n            - sekurlsa::ekeys\n    selection_rubeus_verb:\n        CommandLine|contains:\n            - ' asktgt '\n            - ' asktgs '\n            - ' asreproast'\n            - ' kerberoast'\n            - ' s4u '\n            - ' ptt '\n            - ' golden '\n            - ' silver '\n            - ' diamond '\n            - ' dump '\n            - ' tgtdeleg'\n            - ' monitor '\n            - ' harvest '\n    selection_rubeus_arg:\n        CommandLine|contains:\n            - '/ticket:'\n            - '/user:'\n            - '/luid:'\n            - '/rc4:'\n            - '/aes256:'\n            - '/service:'\n            - /nowrap\n            - '/outfile:'\n            - '/interval:'\n    selection_impacket:\n        CommandLine|contains:\n            - ticketer.py\n            - getTGT.py\n            - getST.py\n            - ticketConverter.py\n    condition: selection_mimikatz or all of selection_rubeus_* or selection_impacket\nfalsepositives:\n    - Authorised penetration testing\nlevel: high\n"
+      ],
+      "error": null,
+      "scores": [
+        {
+          "valid": true,
+          "tags": true,
+          "logsource": true,
+          "original": true,
+          "logsource_known": true,
+          "logsource_label": "category=process_creation product=windows",
+          "level": "high",
+          "nearest_rule": "HackTool - Rubeus Execution",
+          "similarity": 0.041,
+          "problem": null
+        }
+      ]
+    },
+    {
+      "technique": "T1558",
+      "repeat": 2,
+      "rules": [
+        "title: Kerberos Ticket Theft or Forgery Command Line\nid: 81802390-f3f0-42a7-8cbe-d7fa543681c1\nstatus: experimental\ndescription: Detects command line arguments of Mimikatz and Rubeus used to dump, request, forge or inject\n    Kerberos tickets. Stolen or forged tickets allow impersonation without passwords.\nreferences:\n    - https://attack.mitre.org/techniques/T1558\nauthor: SigmaGen\ndate: 2026-12-29\ntags:\n    - attack.credential-access\n    - attack.t1558\nlogsource:\n    category: process_creation\n    product: windows\ndetection:\n    selection_mimikatz:\n        CommandLine|contains:\n            - kerberos::golden\n            - kerberos::ptt\n            - kerberos::list\n            - kerberos::tgt\n            - sekurlsa::tickets\n            - sekurlsa::krbtgt\n    selection_rubeus:\n        CommandLine|contains:\n            - ' asktgt '\n            - ' asktgs '\n            - ' kerberoast'\n            - ' asreproast'\n            - ' s4u '\n            - ' ptt /ticket:'\n            - ' golden /'\n            - ' silver /'\n            - ' diamond /'\n            - ' tgtdeleg'\n            - ' monitor /interval:'\n            - ' dump /service:'\n            - ' dump /luid:'\n            - ' dump /nowrap'\n    selection_name:\n        OriginalFileName: Rubeus.exe\n    condition: 1 of selection_*\nfalsepositives:\n    - Authorised penetration testing\nlevel: high\n"
+      ],
+      "error": null,
+      "scores": [
+        {
+          "valid": true,
+          "tags": true,
+          "logsource": true,
+          "original": true,
+          "logsource_known": true,
+          "logsource_label": "category=process_creation product=windows",
+          "level": "high",
+          "nearest_rule": "HackTool - Rubeus Execution",
+          "similarity": 0.114,
+          "problem": null
+        }
+      ]
+    },
+    {
+      "technique": "T1564.001",
+      "repeat": 0,
+      "rules": [
+        "title: File or Directory Hidden via Attrib or PowerShell\nid: 2b163734-8c73-449f-bb2f-d71fb356d6f6\nstatus: experimental\ndescription: Detects setting the hidden attribute on files or folders with attrib.exe or PowerShell. Adversaries\n    hide payloads and staging directories this way to avoid notice by users and analysts.\nreferences:\n    - https://attack.mitre.org/techniques/T1564/001\nauthor: SigmaGen\ndate: 2026-12-29\ntags:\n    - attack.stealth\n    - attack.t1564.001\nlogsource:\n    category: process_creation\n    product: windows\ndetection:\n    selection_attrib_img:\n        Image|endswith: \\attrib.exe\n    selection_attrib_cli:\n        CommandLine|contains: ' +h'\n    selection_ps_target:\n        CommandLine|contains:\n            - .Attributes\n            - -Name Attributes\n    selection_ps_value:\n        CommandLine|contains: Hidden\n    filter_main_desktop:\n        CommandLine|contains: \\desktop.ini\n    condition: (all of selection_attrib_* or all of selection_ps_*) and not 1 of filter_main_*\nfalsepositives:\n    - Software installers and deployment scripts hiding configuration files\n    - Administrators managing file attributes\nlevel: medium\n"
+      ],
+      "error": null,
+      "scores": [
+        {
+          "valid": true,
+          "tags": true,
+          "logsource": true,
+          "original": true,
+          "logsource_known": true,
+          "logsource_label": "category=process_creation product=windows",
+          "level": "medium",
+          "nearest_rule": "Hiding Files with Attrib.exe",
+          "similarity": 0.3,
+          "problem": null
+        }
+      ]
+    },
+    {
+      "technique": "T1564.001",
+      "repeat": 1,
+      "rules": [
+        "title: Hidden Attribute Set on Files or Directories\nid: 7315c57c-c0d5-42d7-893a-f65597233c99\nstatus: experimental\ndescription: Detects attrib.exe or PowerShell setting the hidden attribute on files or folders. Attackers\n    hide payloads and staging directories from users this way.\nreferences:\n    - https://attack.mitre.org/techniques/T1564/001\nauthor: SigmaGen\ndate: 2026-12-29\ntags:\n    - attack.stealth\n    - attack.t1564.001\nlogsource:\n    category: process_creation\n    product: windows\ndetection:\n    selection_attrib_img:\n        Image|endswith: \\attrib.exe\n    selection_attrib_cli:\n        CommandLine|contains: ' +h'\n    selection_ps_attr:\n        CommandLine|contains: Hidden\n    selection_ps_attr_2:\n        CommandLine|contains:\n            - .Attributes\n            - Set-ItemProperty\n            - 'sp '\n    selection_ps_img:\n        Image|endswith:\n            - \\powershell.exe\n            - \\pwsh.exe\n    filter_desktopini:\n        CommandLine|contains: \\desktop.ini\n    condition: (all of selection_attrib_* or ((selection_ps_attr and selection_ps_attr_2) and selection_ps_img))\n        and not filter_desktopini\nfalsepositives:\n    - Installers and deployment scripts that hide their own folders\nlevel: medium\n"
+      ],
+      "error": null,
+      "scores": [
+        {
+          "valid": true,
+          "tags": true,
+          "logsource": true,
+          "original": true,
+          "logsource_known": true,
+          "logsource_label": "category=process_creation product=windows",
+          "level": "medium",
+          "nearest_rule": "Windows AMSI Related Registry Tampering Via CommandLine",
+          "similarity": 0.235,
+          "problem": null
+        }
+      ]
+    },
+    {
+      "technique": "T1564.001",
+      "repeat": 2,
+      "rules": [
+        "title: Hidden or System Attribute Set on File or Directory\nid: 2b43bd4f-4d6b-41e9-ab94-0f7f9ba9f274\nstatus: experimental\ndescription: Detects attrib.exe or PowerShell setting the hidden or system attribute on files and directories.\n    Adversaries hide payloads this way to avoid notice by users.\nreferences:\n    - https://attack.mitre.org/techniques/T1564/001\nauthor: SigmaGen\ndate: 2026-12-29\ntags:\n    - attack.stealth\n    - attack.t1564.001\nlogsource:\n    category: process_creation\n    product: windows\ndetection:\n    selection_attrib_img:\n        Image|endswith: \\attrib.exe\n    selection_attrib_cli:\n        CommandLine|contains:\n            - ' +h'\n            - ' +s'\n    selection_ps:\n        CommandLine|contains|all:\n            - Attributes\n            - Hidden\n        CommandLine|contains:\n            - Set-ItemProperty\n            - Get-Item\n            - Get-ChildItem\n            - .Attributes\n    condition: all of selection_attrib_* or selection_ps\nfalsepositives:\n    - Installers and administrative scripts that hide configuration files\nlevel: medium\n"
+      ],
+      "error": null,
+      "scores": [
+        {
+          "valid": true,
+          "tags": true,
+          "logsource": true,
+          "original": true,
+          "logsource_known": true,
+          "logsource_label": "category=process_creation product=windows",
+          "level": "medium",
+          "nearest_rule": "Hiding Files with Attrib.exe",
+          "similarity": 0.143,
+          "problem": null
+        }
+      ]
+    },
+    {
+      "technique": "T1569.002",
+      "repeat": 0,
+      "rules": [
+        "title: Service Installed to Run a Command Interpreter or Staged Binary\nid: 8061903a-6510-475f-8f54-41bd9a1e69dc\nstatus: experimental\ndescription: Detects new services whose image path calls a shell, script host or LOLBin, references a\n    named pipe, or points to a user-writable location. Tools such as PsExec variants, Impacket and C2\n    frameworks execute commands through services like this.\nreferences:\n    - https://attack.mitre.org/techniques/T1569/002\nauthor: SigmaGen\ndate: 2026-12-29\ntags:\n    - attack.execution\n    - attack.t1569.002\nlogsource:\n    product: windows\n    service: system\ndetection:\n    selection_eid:\n        Provider_Name: Service Control Manager\n        EventID: 7045\n    selection_image:\n        ImagePath|contains:\n            - '%COMSPEC%'\n            - cmd.exe\n            - cmd /c\n            - cmd /k\n            - powershell\n            - pwsh\n            - mshta\n            - rundll32\n            - regsvr32\n            - wscript\n            - cscript\n            - \\\\.\\pipe\n            - \\ADMIN$\\\n            - \\Users\\Public\n            - \\AppData\\\n            - \\Windows\\Temp\n            - \\PerfLogs\\\n    condition: all of selection_*\nfalsepositives:\n    - Legitimate software that installs services through script wrappers\n    - Endpoint management agents running from unusual paths\nlevel: high\n"
+      ],
+      "error": null,
+      "scores": [
+        {
+          "valid": true,
+          "tags": true,
+          "logsource": true,
+          "original": true,
+          "logsource_known": true,
+          "logsource_label": "product=windows service=system",
+          "level": "high",
+          "nearest_rule": "Suspicious Service Installation Script",
+          "similarity": 0.409,
+          "problem": null
+        }
+      ]
+    },
+    {
+      "technique": "T1569.002",
+      "repeat": 1,
+      "rules": [
+        "title: Service Installed With Command Interpreter or Suspicious Binary Path\nid: 3ddb197f-ccad-47f7-959a-3756852afadc\nstatus: experimental\ndescription: Detects new services whose binary path runs a command interpreter, script host, named pipe\n    or binary in a writable directory. This is how PsExec-like tools and lateral movement frameworks execute\n    commands through the Service Control Manager.\nreferences:\n    - https://attack.mitre.org/techniques/T1569/002\nauthor: SigmaGen\ndate: 2026-12-29\ntags:\n    - attack.execution\n    - attack.t1569.002\nlogsource:\n    product: windows\n    service: system\ndetection:\n    selection_eid:\n        Provider_Name: Service Control Manager\n        EventID: 7045\n    selection_image:\n        ImagePath|contains:\n            - '%COMSPEC%'\n            - cmd.exe\n            - cmd /c\n            - cmd /k\n            - powershell\n            - pwsh\n            - rundll32\n            - mshta\n            - regsvr32\n            - \\ADMIN$\\\n            - \\\\127.0.0.1\\\n            - \\\\.\\pipe\\\n            - \\Users\\Public\\\n            - \\AppData\\\n            - \\Windows\\Temp\\\n            - \\PerfLogs\\\n    condition: all of selection_*\nfalsepositives:\n    - Poorly packaged software that installs services from temporary or AppData folders\n    - Administrative scripts that create one-off services\nlevel: high\n"
+      ],
+      "error": null,
+      "scores": [
+        {
+          "valid": true,
+          "tags": true,
+          "logsource": true,
+          "original": true,
+          "logsource_known": true,
+          "logsource_label": "product=windows service=system",
+          "level": "high",
+          "nearest_rule": "Suspicious Service Installation Script",
+          "similarity": 0.304,
+          "problem": null
+        }
+      ]
+    },
+    {
+      "technique": "T1569.002",
+      "repeat": 2,
+      "rules": [
+        "title: Service Installed With Suspicious Command or Binary Path\nid: 34680c1d-efef-4304-9c98-e81c75f9d437\nstatus: experimental\ndescription: Detects a new service whose image path runs a command interpreter, a script host, a named\n    pipe command or a binary in a user-writable location. Tools such as PsExec variants, smbexec and C2\n    frameworks execute code this way.\nreferences:\n    - https://attack.mitre.org/techniques/T1569/002\nauthor: SigmaGen\ndate: 2026-12-29\ntags:\n    - attack.execution\n    - attack.t1569.002\nlogsource:\n    product: windows\n    service: system\ndetection:\n    selection_eid:\n        Provider_Name: Service Control Manager\n        EventID: 7045\n    selection_path:\n        ImagePath|contains:\n            - '%COMSPEC%'\n            - cmd.exe /\n            - cmd /c\n            - cmd /k\n            - powershell\n            - pwsh\n            - mshta\n            - rundll32\n            - regsvr32\n            - \\\\127.0.0.1\\\n            - \\ADMIN$\\\n            - \\\\.\\pipe\\\n            - \\Users\\Public\\\n            - \\AppData\\\n            - \\Windows\\Temp\\\n    condition: all of selection_*\nfalsepositives:\n    - Poorly designed installers running services from AppData or temporary folders\n    - Management software that wraps scripts in services\nlevel: high\n"
+      ],
+      "error": null,
+      "scores": [
+        {
+          "valid": true,
+          "tags": true,
+          "logsource": true,
+          "original": true,
+          "logsource_known": true,
+          "logsource_label": "product=windows service=system",
+          "level": "high",
+          "nearest_rule": "Suspicious Service Installation Script",
+          "similarity": 0.318,
+          "problem": null
+        }
+      ]
+    },
+    {
+      "technique": "T1587.001",
+      "repeat": 0,
+      "rules": [
+        "title: Code Compilation From Suspicious Staging Directory\nid: 0b447abd-2a60-490d-841d-16075d3179f5\nstatus: experimental\ndescription: Detects compilers building code that is read from or written to directories commonly used\n    to stage malicious files. Adversaries may develop or rebuild malware on a host to produce unique binaries\n    that evade signatures.\nreferences:\n    - https://attack.mitre.org/techniques/T1587/001\nauthor: SigmaGen\ndate: 2026-12-29\ntags:\n    - attack.resource-development\n    - attack.t1587.001\nlogsource:\n    category: process_creation\n    product: windows\ndetection:\n    selection_compiler:\n        Image|endswith:\n            - \\csc.exe\n            - \\vbc.exe\n            - \\jsc.exe\n            - \\cl.exe\n            - \\gcc.exe\n            - \\g++.exe\n            - \\tcc.exe\n            - \\nim.exe\n            - \\go.exe\n    selection_path:\n        CommandLine|contains:\n            - \\Users\\Public\\\n            - \\PerfLogs\\\n            - \\Windows\\Temp\\\n            - \\$Recycle.Bin\\\n            - \\Downloads\\\n            - \\ProgramData\\\n    condition: all of selection_*\nfalsepositives:\n    - Developers building projects downloaded to their Downloads folder\n    - Software installers that compile components under ProgramData\nlevel: medium\n"
+      ],
+      "error": null,
+      "scores": [
+        {
+          "valid": true,
+          "tags": true,
+          "logsource": true,
+          "original": true,
+          "logsource_known": true,
+          "logsource_label": "category=process_creation product=windows",
+          "level": "medium",
+          "nearest_rule": "Suspicious HH.EXE Execution",
+          "similarity": 0.15,
+          "problem": null
+        }
+      ]
+    },
+    {
+      "technique": "T1587.001",
+      "repeat": 1,
+      "rules": [
+        "title: Malware Payload Generation Tool Execution\nid: 04d0c4b2-05d5-4855-bfab-8578cf85a1f5\nstatus: experimental\ndescription: Detects execution of tools that build or wrap malicious payloads, such as msfvenom, Donut\n    and ScareCrow. Building payloads on a monitored host suggests an attacker is preparing malware inside\n    the environment.\nreferences:\n    - https://attack.mitre.org/techniques/T1587/001\nauthor: SigmaGen\ndate: 2026-12-29\ntags:\n    - attack.resource-development\n    - attack.t1587.001\nlogsource:\n    category: process_creation\n    product: windows\ndetection:\n    selection_img:\n        Image|endswith:\n            - \\msfvenom.bat\n            - \\msfvenom.exe\n            - \\donut.exe\n            - \\ScareCrow.exe\n            - \\nimcrypt.exe\n            - \\Freeze.exe\n    selection_msfvenom:\n        CommandLine|contains: msfvenom\n    selection_payload_flag:\n        CommandLine|contains:\n            - windows/meterpreter/\n            - windows/x64/meterpreter\n            - windows/shell_reverse_tcp\n            - windows/x64/shell_reverse_tcp\n    condition: 1 of selection_*\nfalsepositives:\n    - Authorised red team activity\n    - Unrelated programs that share a file name such as Freeze.exe\nlevel: high\n"
+      ],
+      "error": null,
+      "scores": [
+        {
+          "valid": true,
+          "tags": true,
+          "logsource": true,
+          "original": true,
+          "logsource_known": true,
+          "logsource_label": "category=process_creation product=windows",
+          "level": "high",
+          "nearest_rule": "Bitbucket Full Data Export Triggered",
+          "similarity": 0.0,
+          "problem": null
+        }
+      ]
+    },
+    {
+      "technique": "T1587.001",
+      "repeat": 2,
+      "rules": [
+        "title: Malicious Payload Generation Tool Execution\nid: bc68d080-eedd-4044-ae2b-fa01ab3d7ff6\nstatus: experimental\ndescription: Detects use of payload builders such as msfvenom, Donut, ScareCrow or SGN. Building or encoding\n    payloads on a monitored host indicates malware development.\nreferences:\n    - https://attack.mitre.org/techniques/T1587/001\nauthor: SigmaGen\ndate: 2026-12-29\ntags:\n    - attack.resource-development\n    - attack.t1587.001\nlogsource:\n    category: process_creation\n    product: windows\ndetection:\n    selection_msfvenom:\n        CommandLine|contains: msfvenom\n    selection_payload:\n        CommandLine|contains:\n            - windows/meterpreter\n            - windows/x64/meterpreter\n            - windows/shell_reverse_tcp\n            - windows/x64/shell_reverse_tcp\n            - windows/shell/reverse_tcp\n            - windows/x64/shell/reverse_tcp\n    selection_generator:\n        Image|endswith:\n            - \\donut.exe\n            - \\scarecrow.exe\n            - \\sgn.exe\n    condition: 1 of selection_*\nfalsepositives:\n    - Authorised red team and security research activity\nlevel: high\n"
+      ],
+      "error": null,
+      "scores": [
+        {
+          "valid": true,
+          "tags": true,
+          "logsource": true,
+          "original": true,
+          "logsource_known": true,
+          "logsource_label": "category=process_creation product=windows",
+          "level": "high",
+          "nearest_rule": "Bitbucket Full Data Export Triggered",
+          "similarity": 0.0,
+          "problem": null
+        }
+      ]
+    },
+    {
+      "technique": "T1686",
+      "repeat": 0,
+      "rules": [
+        "title: Windows Firewall Disabled via Command Line\nid: 689fa261-d55c-466f-a709-37c970f26a51\nstatus: experimental\ndescription: Detects turning off Windows Firewall through netsh, PowerShell or by stopping or disabling\n    its service. Adversaries do this to allow command and control and lateral movement traffic.\nreferences:\n    - https://attack.mitre.org/techniques/T1686\nauthor: SigmaGen\ndate: 2026-12-29\ntags:\n    - attack.defense-impairment\n    - attack.t1686\nlogsource:\n    category: process_creation\n    product: windows\ndetection:\n    selection_netsh_img:\n        Image|endswith: \\netsh.exe\n    selection_netsh_cli:\n        CommandLine|contains:\n            - state off\n            - opmode disable\n            - opmode mode=disable\n    selection_netsh_ctx:\n        CommandLine|contains:\n            - firewall\n            - advf\n    selection_ps:\n        CommandLine|contains|all:\n            - Set-NetFirewallProfile\n            - -Enabled\n    selection_ps_value:\n        CommandLine|contains:\n            - 'False'\n            - ' 0'\n    selection_svc_img:\n        Image|endswith:\n            - \\sc.exe\n            - \\net.exe\n            - \\net1.exe\n    selection_svc_cli:\n        CommandLine|contains:\n            - ' stop '\n            - disabled\n    selection_svc_name:\n        CommandLine|contains:\n            - mpssvc\n            - Windows Defender Firewall\n            - Windows Firewall\n    condition: all of selection_netsh_* or (selection_ps and selection_ps_value) or all of selection_svc_*\nfalsepositives:\n    - Administrators temporarily disabling the firewall while troubleshooting\n    - Installation scripts for third-party firewall products\nlevel: high\n"
+      ],
+      "error": null,
+      "scores": [
+        {
+          "valid": true,
+          "tags": true,
+          "logsource": true,
+          "original": true,
+          "logsource_known": true,
+          "logsource_label": "category=process_creation product=windows",
+          "level": "high",
+          "nearest_rule": "Stop Windows Service Via Net.EXE",
+          "similarity": 0.15,
+          "problem": null
+        }
+      ]
+    },
+    {
+      "technique": "T1686",
+      "repeat": 1,
+      "rules": [
+        "title: Windows Firewall Disabled via Netsh, PowerShell or Service Control\nid: 63c0ad2e-9813-4b47-b9f7-37757dabd4d6\nstatus: experimental\ndescription: Detects turning off the Windows firewall with netsh, Set-NetFirewallProfile, or by stopping\n    or reconfiguring its service. Attackers do this to allow command and control and lateral movement\n    traffic.\nreferences:\n    - https://attack.mitre.org/techniques/T1686\nauthor: SigmaGen\ndate: 2026-12-29\ntags:\n    - attack.defense-impairment\n    - attack.t1686\nlogsource:\n    category: process_creation\n    product: windows\ndetection:\n    selection_netsh_img:\n        Image|endswith: \\netsh.exe\n    selection_netsh_cli:\n        CommandLine|contains:\n            - firewall set opmode disable\n            - firewall set opmode mode=disable\n            - state off\n    selection_netsh_fw:\n        CommandLine|contains: firewall\n    selection_ps:\n        CommandLine|contains: Set-NetFirewallProfile\n    selection_ps_2:\n        CommandLine|contains:\n            - -Enabled False\n            - -Enabled:False\n            - -Enabled 0\n            - -Enabled $false\n            - -Enabled:$false\n    selection_svc_img:\n        Image|endswith:\n            - \\sc.exe\n            - \\net.exe\n            - \\net1.exe\n    selection_svc_cli:\n        CommandLine|contains:\n            - ' stop '\n            - ' config '\n            - ' delete '\n    selection_svc_cli_2:\n        CommandLine|contains:\n            - mpssvc\n            - Windows Defender Firewall\n    condition: all of selection_netsh_* or (selection_ps and selection_ps_2) or (selection_svc_img and\n        (selection_svc_cli and selection_svc_cli_2))\nfalsepositives:\n    - Administrator troubleshooting of network connectivity\n    - Deployment scripts for hosts protected by a third-party firewall\nlevel: high\n"
+      ],
+      "error": null,
+      "scores": [
+        {
+          "valid": true,
+          "tags": true,
+          "logsource": true,
+          "original": true,
+          "logsource_known": true,
+          "logsource_label": "category=process_creation product=windows",
+          "level": "high",
+          "nearest_rule": "Stop Windows Service Via Net.EXE",
+          "similarity": 0.143,
+          "problem": null
+        }
+      ]
+    },
+    {
+      "technique": "T1686",
+      "repeat": 2,
+      "rules": [
+        "title: Windows Firewall Disabled or Weakened Via Command Line\nid: 968ddbc2-52ec-48e1-8a3c-6e9022e400f5\nstatus: experimental\ndescription: Detects netsh, PowerShell or service control commands that turn off, reset or open up the\n    Windows firewall. Adversaries do this to allow command and control and lateral movement.\nreferences:\n    - https://attack.mitre.org/techniques/T1686\nauthor: SigmaGen\ndate: 2026-12-29\ntags:\n    - attack.defense-impairment\n    - attack.t1686\nlogsource:\n    category: process_creation\n    product: windows\ndetection:\n    selection_netsh_img:\n        Image|endswith: \\netsh.exe\n    selection_netsh_cli:\n        CommandLine|contains:\n            - state off\n            - opmode disable\n            - opmode mode=disable\n            - advfirewall reset\n            - firewall delete rule name=all\n            - allowinbound\n    selection_ps:\n        CommandLine|contains: Set-NetFirewallProfile\n    selection_ps_2:\n        CommandLine|contains:\n            - -Enabled False\n            - -Enabled $false\n            - -Enabled 0\n            - -DefaultInboundAction Allow\n    selection_svc_img:\n        Image|endswith:\n            - \\sc.exe\n            - \\net.exe\n            - \\net1.exe\n    selection_svc_cli:\n        CommandLine|contains: mpssvc\n    selection_svc_cli_2:\n        CommandLine|contains:\n            - stop\n            - disabled\n            - delete\n    condition: all of selection_netsh_* or (selection_ps and selection_ps_2) or (selection_svc_img and\n        (selection_svc_cli and selection_svc_cli_2))\nfalsepositives:\n    - Administrators troubleshooting connectivity\n    - Software deployment scripts\nlevel: high\n"
+      ],
+      "error": null,
+      "scores": [
+        {
+          "valid": true,
+          "tags": true,
+          "logsource": true,
+          "original": true,
+          "logsource_known": true,
+          "logsource_label": "category=process_creation product=windows",
+          "level": "high",
+          "nearest_rule": "Stop Windows Service Via Net.EXE",
+          "similarity": 0.143,
+          "problem": null
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "requests": 36,
+    "rules": 36,
+    "valid": 1.0,
+    "tags": 1.0,
+    "logsource": 0.917,
+    "original": 1.0,
+    "all_four": 0.917,
+    "steadiness": {
+      "same_logsource": 0.944,
+      "same_level": 0.889,
+      "field_overlap": 0.815,
+      "detection_overlap": 0.513
+    }
+  }
+}
