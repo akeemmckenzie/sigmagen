@@ -2,6 +2,15 @@
 
 ## 0.2.0 (not yet released)
 
+Measured against 0.1.2 on one GitHub Linux machine (Python 3.12, no download cache, two runs):
+
+| | 0.1.2 | 0.2.0 |
+|---|---|---|
+| Install | 87-104 s, 6,536 MB | 24-33 s, 581 MB |
+| `sigmagen ingest all` | 92-134 s, 146 MB | 87-109 s, 101 MB |
+| Embedding model on disk | 88 MB | 168 MB |
+| Five searches | 32-40 s | 5-8 s |
+
 ### Changed
 - Works with `anthropic` 1.0 and later, including 2.x. Versions before 1.0 are no longer supported.
 - `temperature` is no longer sent to Claude, because the API stopped accepting it. Claude now
