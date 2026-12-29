@@ -11,7 +11,6 @@ logging.getLogger("chromadb.telemetry.product.posthog").setLevel(logging.CRITICA
 import chromadb
 from chromadb.config import Settings as _ChromaSettings
 from chromadb.errors import NotFoundError
-from chromadb.utils.embedding_functions import SentenceTransformerEmbeddingFunction
 from rich.console import Console
 from rich.progress import BarColumn, MofNCompleteColumn, Progress, TextColumn, TimeRemainingColumn
 from rich.table import Table
@@ -23,12 +22,11 @@ from sigmagen.config import (
     EMBEDDING_MODEL,
     SIGMA_COLLECTION,
 )
+from sigmagen.embeddings.model import embed
 from sigmagen.ingestion.attack import AttackTechnique
 from sigmagen.ingestion.sigma import SigmaRule
 
 console = Console()
-
-_embedding_fn_cache: SentenceTransformerEmbeddingFunction | None = None
 
 
 def get_chroma_client() -> chromadb.PersistentClient:
@@ -40,34 +38,51 @@ def get_chroma_client() -> chromadb.PersistentClient:
     )
 
 
-def get_embedding_function() -> SentenceTransformerEmbeddingFunction:
-    """Return a SentenceTransformer embedding function (cached singleton).
+def _open_collection(client, name: str) -> chromadb.Collection:
+    """Open a collection. SigmaGen makes the vectors itself, so ChromaDB gets no embedder."""
+    return client.get_collection(name=name, embedding_function=None)
 
-    The model is downloaded automatically the first time this is called.
-    """
-    global _embedding_fn_cache
-    if _embedding_fn_cache is None:
-        _embedding_fn_cache = SentenceTransformerEmbeddingFunction(model_name=EMBEDDING_MODEL)
-    return _embedding_fn_cache
+
+def _create_collection(name: str, force: bool) -> chromadb.Collection:
+    """Open or create a collection, emptying it first if *force* is set."""
+    client = get_chroma_client()
+    if force:
+        try:
+            client.delete_collection(name)
+        except (NotFoundError, ValueError):
+            pass
+    else:
+        try:
+            return _open_collection(client, name)
+        except (NotFoundError, ValueError):
+            pass
+    return client.create_collection(
+        name=name,
+        embedding_function=None,
+        metadata={"hnsw:space": "cosine", "embedding_model": EMBEDDING_MODEL},
+    )
 
 
 def get_collection(name: str) -> chromadb.Collection:
     """Retrieve an existing ChromaDB collection by name.
 
-    Raises ``ValueError`` if the collection does not exist or is empty.
+    Raises ``ValueError`` if the collection does not exist or was built with a
+    different embedding model.
     """
-    client = get_chroma_client()
     try:
-        collection = client.get_collection(
-            name=name,
-            embedding_function=get_embedding_function(),
-        )
+        collection = _open_collection(get_chroma_client(), name)
     except Exception as exc:
         raise ValueError(
             f"Collection '{name}' not found in ChromaDB at {CHROMA_DIR}. "
             f"Run 'sigmagen ingest all' to build the knowledge base first.\n"
             f"Original error: {exc}"
         ) from exc
+    built_with = (collection.metadata or {}).get("embedding_model")
+    if built_with and built_with != EMBEDDING_MODEL:
+        raise ValueError(
+            f"The knowledge base was built with embedding model '{built_with}', but "
+            f"EMBEDDING_MODEL is '{EMBEDDING_MODEL}'. Run 'sigmagen ingest all --force'."
+        )
     return collection
 
 
@@ -87,26 +102,9 @@ def embed_attack_techniques(
     """
     if not techniques:
         console.print("[yellow]No ATT&CK techniques to embed — skipping.[/yellow]")
-        return get_chroma_client().get_or_create_collection(
-            name=ATTACK_COLLECTION,
-            embedding_function=get_embedding_function(),
-            metadata={"hnsw:space": "cosine"},
-        )
+        return _create_collection(ATTACK_COLLECTION, force=False)
 
-    client = get_chroma_client()
-    ef = get_embedding_function()
-
-    if force:
-        try:
-            client.delete_collection(ATTACK_COLLECTION)
-        except (NotFoundError, ValueError):
-            pass
-
-    collection = client.get_or_create_collection(
-        name=ATTACK_COLLECTION,
-        embedding_function=ef,
-        metadata={"hnsw:space": "cosine"},
-    )
+    collection = _create_collection(ATTACK_COLLECTION, force)
 
     existing_count = collection.count()
     if existing_count > 0 and not force:
@@ -171,26 +169,9 @@ def embed_sigma_rules(
     """
     if not rules:
         console.print("[yellow]No Sigma rules to embed — skipping.[/yellow]")
-        return get_chroma_client().get_or_create_collection(
-            name=SIGMA_COLLECTION,
-            embedding_function=get_embedding_function(),
-            metadata={"hnsw:space": "cosine"},
-        )
+        return _create_collection(SIGMA_COLLECTION, force=False)
 
-    client = get_chroma_client()
-    ef = get_embedding_function()
-
-    if force:
-        try:
-            client.delete_collection(SIGMA_COLLECTION)
-        except (NotFoundError, ValueError):
-            pass
-
-    collection = client.get_or_create_collection(
-        name=SIGMA_COLLECTION,
-        embedding_function=ef,
-        metadata={"hnsw:space": "cosine"},
-    )
+    collection = _create_collection(SIGMA_COLLECTION, force)
 
     existing_count = collection.count()
     if existing_count > 0 and not force:
@@ -242,6 +223,7 @@ def _batch_upsert(
             collection.upsert(
                 ids=ids[start:end],
                 documents=documents[start:end],
+                embeddings=embed(documents[start:end]),
                 metadatas=metadatas[start:end],
             )
             progress.update(task, advance=end - start)
@@ -250,12 +232,11 @@ def _batch_upsert(
 def get_collection_stats() -> dict[str, int]:
     """Return ``{collection_name: document_count}`` for both collections."""
     client = get_chroma_client()
-    ef = get_embedding_function()
     stats: dict[str, int] = {}
 
     for name in (ATTACK_COLLECTION, SIGMA_COLLECTION):
         try:
-            col = client.get_collection(name=name, embedding_function=ef)
+            col = _open_collection(client, name)
             stats[name] = col.count()
         except Exception:
             stats[name] = 0

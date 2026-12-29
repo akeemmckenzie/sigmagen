@@ -205,7 +205,7 @@ def init(force: bool) -> None:
     else:
         if not force:
             console.print("  [yellow]![/yellow] Knowledge base is empty or incomplete.")
-        run_ingest = click.confirm("  Run ingestion now? (downloads ~50 MB, takes ~5 min)", default=True)
+        run_ingest = click.confirm("  Run ingestion now? (needs ~270 MB of disk, takes a minute or two)", default=True)
         if run_ingest:
             console.print()
             _run_full_ingest(force=force)
@@ -298,7 +298,7 @@ def ingest_sigma(force: bool, full_corpus: bool) -> None:
         from sigmagen.embeddings.pipeline import embed_sigma_rules
 
         console.rule("[bold blue]Sigma Ingestion[/bold blue]")
-        clone_sigma_repo(force=force)
+        clone_sigma_repo(force=force, full_corpus=full_corpus)
         rules = load_sigma_rules(full_corpus=full_corpus)
         console.rule("[bold blue]Embedding Sigma Rules[/bold blue]")
         embed_sigma_rules(rules, force=force)
@@ -332,7 +332,7 @@ def ingest_all(force: bool, full_corpus: bool) -> None:
 
         # Sigma
         console.rule("[bold blue]Sigma Ingestion[/bold blue]")
-        clone_sigma_repo(force=force)
+        clone_sigma_repo(force=force, full_corpus=full_corpus)
         rules = load_sigma_rules(full_corpus=full_corpus)
         console.rule("[bold blue]Embedding Sigma Rules[/bold blue]")
         embed_sigma_rules(rules, force=force)

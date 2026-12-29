@@ -173,21 +173,24 @@ def _git_available() -> bool:
         return False
 
 
-def _clone_with_git() -> Path:
-    """Shallow-clone the SigmaHQ repo via git."""
+def _git(*args: str) -> None:
+    subprocess.run(["git", *args], check=True, timeout=300)
+
+
+def _is_sparse() -> bool:
+    """Tell whether the clone holds only the ``rules/`` folder."""
+    return (SIGMA_REPO_DIR / ".git" / "info" / "sparse-checkout").exists() and not (
+        SIGMA_REPO_DIR / "rules-threat-hunting"
+    ).exists()
+
+
+def _clone_with_git(full_corpus: bool = False) -> Path:
+    """Shallow-clone the SigmaHQ repo, fetching only ``rules/`` unless *full_corpus*."""
     console.print("[bold blue]Cloning SigmaHQ repo (shallow)...[/bold blue]")
-    subprocess.run(
-        [
-            "git",
-            "clone",
-            "--depth=1",
-            "--filter=blob:none",
-            SIGMA_REPO_URL,
-            str(SIGMA_REPO_DIR),
-        ],
-        check=True,
-        timeout=300,
-    )
+    sparse = [] if full_corpus else ["--sparse"]
+    _git("clone", "--depth=1", "--filter=blob:none", *sparse, SIGMA_REPO_URL, str(SIGMA_REPO_DIR))
+    if not full_corpus:
+        _git("-C", str(SIGMA_REPO_DIR), "sparse-checkout", "set", "rules")
     console.print(f"[green]Cloned to {SIGMA_REPO_DIR}[/green]")
     return SIGMA_REPO_DIR
 
@@ -195,7 +198,7 @@ def _clone_with_git() -> Path:
 def _download_zip_fallback() -> Path:
     """Download and extract the Sigma repo as a ZIP archive."""
     console.print(
-        "[bold blue]git not available — downloading Sigma repo as ZIP...[/bold blue]"
+        "[bold blue]Downloading Sigma repo as ZIP...[/bold blue]"
     )
     response = requests.get(SIGMA_ZIP_URL, stream=True, timeout=300)
     response.raise_for_status()
@@ -230,14 +233,20 @@ def _download_zip_fallback() -> Path:
     return SIGMA_REPO_DIR
 
 
-def clone_sigma_repo(force: bool = False) -> Path:
+def clone_sigma_repo(force: bool = False, full_corpus: bool = False) -> Path:
     """Clone (or download) the SigmaHQ rule repository.
 
     Tries ``git clone --depth=1`` first; falls back to downloading a ZIP
-    archive if git is not available or the clone times out.
+    archive if git is not available or the clone times out. Only the ``rules/``
+    folder is fetched unless *full_corpus* is set.
     """
-    if SIGMA_REPO_DIR.exists() and not force:
-        yml_count = len(list(SIGMA_REPO_DIR.rglob("*.yml")))
+    # A folder without rules is left over from an interrupted download.
+    yml_count = sum(1 for _ in SIGMA_REPO_DIR.rglob("*.yml"))
+    if yml_count and not force:
+        if full_corpus and _is_sparse():
+            console.print("[bold blue]Fetching the rest of the SigmaHQ repo...[/bold blue]")
+            _git("-C", str(SIGMA_REPO_DIR), "sparse-checkout", "disable")
+            return SIGMA_REPO_DIR
         console.print(
             f"[dim]Sigma repo already cached at {SIGMA_REPO_DIR} "
             f"({yml_count} .yml files). Use --force to re-clone.[/dim]"
@@ -249,9 +258,10 @@ def clone_sigma_repo(force: bool = False) -> Path:
 
     if _git_available():
         try:
-            return _clone_with_git()
+            return _clone_with_git(full_corpus)
         except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
             console.print(f"[yellow]git clone failed ({exc}), trying ZIP fallback...[/yellow]")
+            shutil.rmtree(SIGMA_REPO_DIR, ignore_errors=True)
 
     return _download_zip_fallback()
 

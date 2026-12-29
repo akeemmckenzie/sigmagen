@@ -2,13 +2,14 @@
 from __future__ import annotations
 
 import re
+from collections import Counter
 from dataclasses import dataclass, field
 
 from rich.console import Console
 
-from sigmagen.config import RAG_TOP_K
+from sigmagen.config import ATTACK_COLLECTION, RAG_TOP_K, SIGMA_COLLECTION, SIGMA_REPO_DIR
+from sigmagen.embeddings.model import embed
 from sigmagen.embeddings.pipeline import get_collection
-from sigmagen.config import ATTACK_COLLECTION, SIGMA_COLLECTION
 from sigmagen.ingestion.attack import AttackTechnique
 from sigmagen.ingestion.sigma import SigmaRule
 
@@ -39,6 +40,8 @@ class RetrievalResult:
 
     techniques: list[RetrievedTechnique] = field(default_factory=list)
     sigma_rules: list[RetrievedRule] = field(default_factory=list)
+    # How many related rules use each logsource, most used first.
+    logsources: list[tuple[str, int]] = field(default_factory=list)
     query: str = ""
     query_type: str = ""  # "technique_id" | "telemetry" | "description"
 
@@ -117,12 +120,14 @@ class SigmaGenRetriever:
         # --- Sigma rules ---
         sigma_rules: dict[str, RetrievedRule] = {}
 
-        # Metadata filter: technique_ids field contains the technique ID
+        # Rules tagged with the technique. The tags are listed in each rule's document
+        # text; ChromaDB cannot search inside a metadata string.
+        tagged = {"$contains": tid}
         sigma_meta = self._query_collection(
             self._sigma_col,
             query_text=query_text,
             n_results=n_results,
-            where={"technique_ids": {"$contains": tid}},
+            where_document=tagged,
         )
         for meta, score in sigma_meta:
             rid = meta.get("rule_id", "")
@@ -142,7 +147,15 @@ class SigmaGenRetriever:
 
         return RetrievalResult(
             techniques=sorted(techniques.values(), key=lambda t: t.score, reverse=True),
-            sigma_rules=sorted(sigma_rules.values(), key=lambda r: r.score, reverse=True),
+            # Rules for this very technique first, then by score.
+            sigma_rules=sorted(
+                sigma_rules.values(),
+                key=lambda r: (tid in r.rule.technique_ids, r.score),
+                reverse=True,
+            ),
+            logsources=self._count_logsources(
+                self._sigma_col.get(where_document=tagged, include=["metadatas"])["metadatas"]
+            ),
             query=tid,
             query_type="technique_id",
         )
@@ -177,6 +190,7 @@ class SigmaGenRetriever:
         return RetrievalResult(
             techniques=techniques,
             sigma_rules=sigma_rules,
+            logsources=self._count_logsources([m for m, _ in sigma_results]),
             query=cleaned,
             query_type="telemetry",
         )
@@ -191,6 +205,7 @@ class SigmaGenRetriever:
         query_text: str,
         n_results: int,
         where: dict | None = None,
+        where_document: dict | None = None,
     ) -> list[tuple[dict, float]]:
         """Query a ChromaDB collection and return (metadata, similarity_score) tuples.
 
@@ -198,16 +213,15 @@ class SigmaGenRetriever:
         ``1 - distance``.
         """
         kwargs: dict = {
-            "query_texts": [query_text],
+            "query_embeddings": embed([query_text]),
             "n_results": n_results,
         }
         if where is not None:
             kwargs["where"] = where
+        if where_document is not None:
+            kwargs["where_document"] = where_document
 
-        try:
-            results = collection.query(**kwargs)
-        except Exception:
-            return []
+        results = collection.query(**kwargs)
 
         metadatas = results.get("metadatas", [[]])[0]
         distances = results.get("distances", [[]])[0]
@@ -217,6 +231,30 @@ class SigmaGenRetriever:
             score = 1.0 - dist  # cosine distance → similarity
             pairs.append((meta, score))
         return pairs
+
+    @staticmethod
+    def _count_logsources(metadatas: list[dict], limit: int = 5) -> list[tuple[str, int]]:
+        """Return the most used logsources, ties in alphabetical order."""
+        counts = Counter(
+            " ".join(
+                f"{k}={m[f'logsource_{k}']}"
+                for k in ("category", "product", "service")
+                if m.get(f"logsource_{k}")
+            )
+            for m in metadatas
+        )
+        counts.pop("", None)
+        return sorted(counts.items(), key=lambda item: (-item[1], item[0]))[:limit]
+
+    @staticmethod
+    def _read_rule_file(file_path: str) -> str:
+        """Return a rule's YAML from the SigmaHQ clone, or "" if it is not there."""
+        if not file_path:
+            return ""
+        try:
+            return (SIGMA_REPO_DIR / file_path).read_text(encoding="utf-8")
+        except OSError:
+            return ""
 
     @staticmethod
     def _meta_to_technique(meta: dict, score: float) -> RetrievedTechnique:
@@ -237,8 +275,8 @@ class SigmaGenRetriever:
             score=score,
         )
 
-    @staticmethod
-    def _meta_to_rule(meta: dict, score: float) -> RetrievedRule:
+    @classmethod
+    def _meta_to_rule(cls, meta: dict, score: float) -> RetrievedRule:
         """Reconstruct a SigmaRule from ChromaDB metadata."""
         tags = [t.strip() for t in meta.get("tags", "").split(",") if t.strip()]
         return RetrievedRule(
@@ -255,6 +293,7 @@ class SigmaGenRetriever:
                 },
                 author=meta.get("author", ""),
                 file_path=meta.get("file_path", ""),
+                raw_yaml=cls._read_rule_file(meta.get("file_path", "")),
             ),
             score=score,
         )
