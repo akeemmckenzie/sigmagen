@@ -71,13 +71,13 @@ Every generated rule includes specific detection logic with field-value conditio
 
 ## How It Works
 
-SigmaGen is **not** a wrapper around "write me a Sigma rule." It's a RAG pipeline that retrieves real ATT&CK detection guidance and existing Sigma rules from a local vector store, then uses that context to ground the LLM's output in production patterns.
+SigmaGen is **not** a wrapper around "write me a Sigma rule." It's a RAG pipeline that retrieves real ATT&CK technique data and existing Sigma rules from a local vector store, then uses that context to ground the LLM's output in production patterns.
 
 ```
           User Input                    Knowledge Base
      (T1059.001 or text)            ┌──────────────────┐
-              │                     │  ATT&CK (691)    │
-              ▼                     │  Sigma  (3110)   │
+              │                     │  ATT&CK (706)    │
+              ▼                     │  Sigma  (3163)   │
      ┌────────────────┐             └────────┬─────────┘
      │   Retriever    │◄────────────────────┘
      │  (ChromaDB)    │   cosine similarity
@@ -103,11 +103,11 @@ SigmaGen is **not** a wrapper around "write me a Sigma rule." It's a RAG pipelin
        .yml files in output/
 ```
 
-**Ingestion** — The ATT&CK STIX bundle (690+ techniques with detection guidance, data sources, tactics) and SigmaHQ's stable rules (3100+ community rules) are parsed and embedded into ChromaDB using `all-MiniLM-L6-v2`.
+**Ingestion** — The ATT&CK STIX bundle (700+ techniques with descriptions, tactics and platforms) and SigmaHQ's stable rules (3100+ community rules) are parsed and embedded into ChromaDB using `all-MiniLM-L6-v2`.
 
 **Retrieval** — Technique IDs hit an exact metadata filter first, then semantic similarity for related context. Free-text queries use pure semantic search across both collections. Results are deduplicated and ranked.
 
-**Generation** — The prompt includes the ATT&CK technique's detection guidance, data sources, and platforms, plus up to 3 existing Sigma rules as structural examples. The system prompt enforces specific detection conditions — no `selection: *` or match-all patterns.
+**Generation** — The prompt includes the ATT&CK technique's tactics and platforms, up to 3 existing Sigma rules, and the log sources SigmaHQ uses for that technique. Claude answers in a fixed format that limits log sources, field modifiers and levels to known values. SigmaGen then fills in the id, date, tags, reference and YAML layout itself, so those never vary between runs. (With OpenAI, the model writes the YAML directly.)
 
 **Validation** — Every rule is checked for required fields, valid levels/statuses, UUID format, logsource structure, detection logic (must have named selections + condition), and ATT&CK tags.
 
@@ -141,8 +141,8 @@ Step 1/3  Checking API key...
   v ANTHROPIC_API_KEY is set (provider: anthropic)
 
 Step 2/3  Checking knowledge base...
-  v ATT&CK techniques: 691
-  v Sigma rules: 3110
+  v ATT&CK techniques: 706
+  v Sigma rules: 3163
   Knowledge base is ready.
 
 Step 3/3  Verifying setup...
@@ -236,8 +236,8 @@ $ sigmagen status
 SigmaGen v0.1.2
 ───────────────────────────────────────────────────────
 Knowledge Base     Documents  Status
-attack_techniques        691  v Ready
-sigma_rules             3110  v Ready
+attack_techniques        706  v Ready
+sigma_rules             3163  v Ready
 
 LLM Provider     anthropic
 API Key          v Set
@@ -319,7 +319,7 @@ curl -X POST http://localhost:8000/generate \
 |-----------|-----------|-----|
 | CLI | Click + Rich | Subcommands, tab completion, syntax-highlighted output |
 | Vector store | ChromaDB (local, persistent) | No external database needed |
-| Embeddings | sentence-transformers (`all-MiniLM-L6-v2`) | Local, no API key, fast |
+| Embeddings | `all-MiniLM-L6-v2` on onnxruntime | Local, no API key, no PyTorch |
 | LLM | Anthropic Claude / OpenAI GPT | Swappable via env var |
 | API | FastAPI + Pydantic | Type-safe, auto-documented |
 | Validation | Pure Python + optional sigma-cli | Zero external deps for core validation |
@@ -332,8 +332,8 @@ No LangChain. No LlamaIndex. The RAG pipeline is built directly on ChromaDB quer
 
 | Source | Documents | What's embedded |
 |--------|-----------|-----------------|
-| [MITRE ATT&CK Enterprise](https://github.com/mitre/cti) | 691 techniques | ID, name, tactics, platforms, data sources, detection guidance |
-| [SigmaHQ/sigma](https://github.com/SigmaHQ/sigma) | 3110 rules | Title, description, logsource, detection logic, level, technique tags |
+| [MITRE ATT&CK Enterprise](https://github.com/mitre/cti) | 706 techniques | ID, name, description, tactics, platforms |
+| [SigmaHQ/sigma](https://github.com/SigmaHQ/sigma) | 3163 rules | Title, description, logsource, detection logic, level, technique tags |
 
 Both are downloaded and embedded locally during `sigmagen ingest all`. No data leaves your machine except the LLM API call during generation.
 
@@ -348,8 +348,8 @@ Both are downloaded and embedded locally during `sigmagen ingest all`. No data l
 | `ANTHROPIC_MODEL` | `claude-sonnet-4-6` | Claude model ID |
 | `OPENAI_API_KEY` | — | Required if provider is openai |
 | `OPENAI_MODEL` | `gpt-4o` | OpenAI model ID |
-| `EMBEDDING_MODEL` | `all-MiniLM-L6-v2` | Local embedding model |
-| `SIGMAGEN_DATA_DIR` | `./data` | Where ATT&CK JSON, Sigma repo, and ChromaDB live |
+| `EMBEDDING_MODEL` | `all-MiniLM-L6-v2` | Local embedding model. Any other needs `pip install 'sigmagen[custom-embeddings]'` and `sigmagen ingest all --force` |
+| `SIGMAGEN_DATA_DIR` | current folder | Where ATT&CK JSON, Sigma repo, and ChromaDB live |
 
 ---
 
@@ -359,8 +359,10 @@ Both are downloaded and embedded locally during `sigmagen ingest all`. No data l
 git clone https://github.com/akeemmckenzie/sigmagen.git
 cd sigmagen
 pip install -e ".[dev]"
-pytest tests/ -v   # 38 tests, all passing
+pytest
 ```
+
+If a change could affect the rules themselves, see [evals/README.md](evals/README.md) for how to compare rule quality before and after.
 
 1. Fork the repo
 2. Create a feature branch

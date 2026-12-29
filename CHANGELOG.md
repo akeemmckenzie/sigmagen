@@ -1,0 +1,24 @@
+# Changelog
+
+## 0.2.0 (not yet released)
+
+### Changed
+- Works with `anthropic` 1.0 and later, including 2.x. Versions before 1.0 are no longer supported.
+- `temperature` is no longer sent to Claude, because the API stopped accepting it. Claude now
+  answers in a fixed format, and SigmaGen fills in the id, date, tags, reference and layout.
+- `--n-rules` is now followed. Before, it was ignored and you got one to three rules.
+- Dates are written as `YYYY-MM-DD`, as SigmaHQ does.
+- PyTorch is no longer installed. The same embedding model runs on onnxruntime, with the same
+  vectors, so an existing knowledge base keeps working. To use another `EMBEDDING_MODEL`, install
+  `sigmagen[custom-embeddings]`.
+- `ingest` downloads only the SigmaHQ `rules/` folder unless you pass `--full-corpus`.
+
+### Fixed
+- Searching by technique ID now finds the rules tagged with it. The filter failed silently before.
+- Existing rules are now shown to the model in full. Before, it saw only their titles and tags.
+- An interrupted SigmaHQ download is no longer mistaken for a finished one.
+- The broken `sigma/sigma` submodule link is gone, so the repository checks out normally.
+
+## 0.1.2
+
+- Fixed installation and rule generation on a fresh machine.
