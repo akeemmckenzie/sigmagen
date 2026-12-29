@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.0 (not yet released)
+## 0.2.0 (2026-12-29)
 
 Measured against 0.1.2 on one GitHub Linux machine (Python 3.12, no download cache, two runs):
 
