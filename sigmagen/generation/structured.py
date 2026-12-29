@@ -181,7 +181,7 @@ def build_rule(
         "description": " ".join(raw["description"].split()),
         "references": [t.url for t in techniques if t.url],
         "author": "SigmaGen",
-        "date": (today or _dt.date.today()).isoformat(),
+        "date": today or _dt.date.today(),
         "tags": [f"attack.{t}" for t in tactics]
         + [f"attack.{t.technique_id.lower()}" for t in techniques],
         "logsource": _logsource(raw),

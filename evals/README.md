@@ -28,4 +28,7 @@ python evals/generate.py my-change --max-usd 3 --yes   # calls the API and costs
 python evals/score.py evals/results/*.json             # free, can be repeated
 ```
 
+To repeat the comparison with 0.1.2, the last version that used `temperature`, see
+[compare.sh](compare.sh).
+
 Results are saved in `results/`, including every rule, so they can be scored again if a check changes.

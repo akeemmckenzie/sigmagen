@@ -158,7 +158,7 @@ def test_missing_key_message(monkeypatch) -> None:
 def test_fixed_fields_come_from_code() -> None:
     rule = build_rule(_answer(technique_ids=["T9999"]), POWERSHELL, {}, today=dt.date(2026, 1, 2))
     assert rule["tags"] == ["attack.execution", "attack.t1059.001"]
-    assert rule["date"] == "2026-01-02"
+    assert "date: 2026-01-02\n" in dump_rule(rule)
     assert rule["references"] == [POWERSHELL.url]
     assert rule["title"] == "Encoded PowerShell Command"
     assert validate_sigma_rule(rule).valid
