@@ -1,0 +1,213 @@
+{
+  "about": "Fixed set used to measure rule quality. Changing it makes old results incomparable.",
+  "techniques": {
+    "T1059.001": {
+      "name": "PowerShell",
+      "tactics": [
+        "execution"
+      ],
+      "logsources": {
+        "category=process_creation product=windows": 79,
+        "category=ps_script product=windows": 41,
+        "category=ps_module product=windows": 19,
+        "product=windows service=security": 11,
+        "product=windows service=system": 10,
+        "category=ps_classic_start product=windows": 7,
+        "category=file_event product=windows": 3,
+        "category=image_load product=windows": 2,
+        "category=pipe_created product=windows": 2,
+        "product=windows service=applocker": 2,
+        "category=create_remote_thread product=windows": 1,
+        "category=network_connection product=windows": 1,
+        "category=process_access product=windows": 1,
+        "category=registry_set product=windows": 1,
+        "product=aws service=cloudtrail": 1,
+        "product=windows service=powershell-classic": 1
+      }
+    },
+    "T1003.001": {
+      "name": "LSASS Memory",
+      "tactics": [
+        "credential-access"
+      ],
+      "logsources": {
+        "category=process_creation product=windows": 30,
+        "category=process_access product=windows": 12,
+        "category=file_event product=windows": 9,
+        "product=windows service=security": 5,
+        "category=image_load product=windows": 4,
+        "category=create_remote_thread product=windows": 2,
+        "category=registry_event product=windows": 2,
+        "category=antivirus": 1,
+        "category=pipe_created product=windows": 1,
+        "category=ps_script product=windows": 1,
+        "category=registry_set product=windows": 1,
+        "product=windows": 1,
+        "product=windows service=application": 1,
+        "product=windows service=system": 1,
+        "product=windows service=windefend": 1,
+        "product=zeek service=smb_files": 1
+      }
+    },
+    "T1053.005": {
+      "name": "Scheduled Task",
+      "tactics": [
+        "execution",
+        "persistence",
+        "privilege-escalation"
+      ],
+      "logsources": {
+        "category=process_creation product=windows": 22,
+        "product=windows service=security": 5,
+        "category=registry_set product=windows": 2,
+        "product=windows service=taskscheduler": 2,
+        "category=image_load product=windows": 1,
+        "category=ps_script product=windows": 1
+      }
+    },
+    "T1547.001": {
+      "name": "Registry Run Keys / Startup Folder",
+      "tactics": [
+        "persistence",
+        "privilege-escalation"
+      ],
+      "logsources": {
+        "category=registry_set product=windows": 19,
+        "category=file_event product=windows": 5,
+        "category=process_creation product=windows": 5,
+        "category=registry_event product=windows": 2
+      }
+    },
+    "T1218.011": {
+      "name": "Rundll32",
+      "tactics": [
+        "stealth"
+      ],
+      "logsources": {
+        "category=process_creation product=windows": 21,
+        "category=network_connection product=windows": 2,
+        "category=create_remote_thread product=windows": 1,
+        "category=file_event product=windows": 1,
+        "category=image_load product=windows": 1,
+        "category=registry_set product=windows": 1
+      }
+    },
+    "T1490": {
+      "name": "Inhibit System Recovery",
+      "tactics": [
+        "impact"
+      ],
+      "logsources": {
+        "category=process_creation product=windows": 10,
+        "category=image_load product=windows": 3,
+        "category=process_creation product=macos": 3,
+        "category=registry_set product=windows": 2,
+        "category=file_delete product=windows": 1,
+        "category=ps_classic_start product=windows": 1,
+        "category=ps_script product=windows": 1,
+        "product=aws service=cloudtrail": 1,
+        "product=cisco service=aaa": 1
+      }
+    },
+    "T1105": {
+      "name": "Ingress Tool Transfer",
+      "tactics": [
+        "command-and-control"
+      ],
+      "logsources": {
+        "category=process_creation product=windows": 41,
+        "category=network_connection product=windows": 8,
+        "category=file_event product=windows": 5,
+        "category=process_creation product=linux": 3,
+        "category=process_creation product=macos": 3,
+        "category=dns_query product=windows": 1,
+        "category=file_event product=linux": 1,
+        "category=proxy": 1,
+        "category=ps_classic_start product=windows": 1,
+        "category=ps_script product=windows": 1,
+        "category=registry_set product=windows": 1,
+        "product=cisco service=aaa": 1,
+        "product=linux": 1,
+        "product=windows service=security": 1,
+        "product=zeek service=http": 1
+      }
+    },
+    "T1021.002": {
+      "name": "SMB/Windows Admin Shares",
+      "tactics": [
+        "lateral-movement"
+      ],
+      "logsources": {
+        "product=windows service=security": 13,
+        "category=process_creation product=windows": 8,
+        "category=file_event product=windows": 3,
+        "product=zeek service=smb_files": 3,
+        "category=image_load product=windows": 2,
+        "category=pipe_created product=windows": 2,
+        "product=windows service=system": 2,
+        "category=ps_script product=windows": 1,
+        "category=registry_set product=windows": 1,
+        "product=windows service=smbserver-connectivity": 1
+      }
+    },
+    "T1053.003": {
+      "name": "Cron",
+      "tactics": [
+        "execution",
+        "persistence",
+        "privilege-escalation"
+      ],
+      "logsources": {
+        "category=file_event product=linux": 2,
+        "category=process_creation product=linux": 1,
+        "category=process_creation product=macos": 1,
+        "product=azure service=activitylogs": 1,
+        "product=linux service=cron": 1
+      }
+    },
+    "T1543.001": {
+      "name": "Launch Agent",
+      "tactics": [
+        "persistence",
+        "privilege-escalation"
+      ],
+      "logsources": {
+        "category=process_creation product=macos": 2
+      }
+    },
+    "T1078.004": {
+      "name": "Cloud Accounts",
+      "tactics": [
+        "stealth",
+        "persistence",
+        "privilege-escalation",
+        "initial-access"
+      ],
+      "logsources": {
+        "product=azure service=auditlogs": 12,
+        "product=azure service=signinlogs": 12,
+        "product=aws service=cloudtrail": 6,
+        "product=github service=audit": 3,
+        "product=azure service=activitylogs": 1,
+        "product=bitbucket service=audit": 1,
+        "product=gcp service=google_workspace.login": 1,
+        "product=okta service=okta": 1
+      }
+    },
+    "T1567.002": {
+      "name": "Exfiltration to Cloud Storage",
+      "tactics": [
+        "exfiltration"
+      ],
+      "logsources": {
+        "category=dns_query product=windows": 3,
+        "category=process_creation product=windows": 3,
+        "product=windows service=dns-client": 3,
+        "category=network_connection product=windows": 2,
+        "category=file_event product=windows": 1,
+        "category=proxy": 1
+      }
+    }
+  },
+  "sigmahq_commit": "7e5653f48a85fd2e12f79f2ead7451776e49dce0"
+}
