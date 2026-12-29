@@ -42,6 +42,8 @@ class RetrievalResult:
     sigma_rules: list[RetrievedRule] = field(default_factory=list)
     # How many related rules use each logsource, most used first.
     logsources: list[tuple[str, int]] = field(default_factory=list)
+    # Titles of the existing rules tagged with the requested technique.
+    existing_titles: list[str] = field(default_factory=list)
     query: str = ""
     query_type: str = ""  # "technique_id" | "telemetry" | "description"
 
@@ -145,6 +147,8 @@ class SigmaGenRetriever:
             if rid not in sigma_rules or sigma_rules[rid].score < score:
                 sigma_rules[rid] = self._meta_to_rule(meta, score)
 
+        all_tagged = self._sigma_col.get(where_document=tagged, include=["metadatas"])["metadatas"]
+
         return RetrievalResult(
             techniques=sorted(techniques.values(), key=lambda t: t.score, reverse=True),
             # Rules for this very technique first, then by score.
@@ -153,9 +157,8 @@ class SigmaGenRetriever:
                 key=lambda r: (tid in r.rule.technique_ids, r.score),
                 reverse=True,
             ),
-            logsources=self._count_logsources(
-                self._sigma_col.get(where_document=tagged, include=["metadatas"])["metadatas"]
-            ),
+            logsources=self._count_logsources(all_tagged),
+            existing_titles=sorted({m["title"] for m in all_tagged if m.get("title")}),
             query=tid,
             query_type="technique_id",
         )

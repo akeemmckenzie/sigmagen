@@ -1,7 +1,7 @@
 """Rebuild the lists taken from SigmaHQ. Run after changing COMMIT in sigmahq.py.
 
 Writes the logsources Claude may choose from (shipped in the package) and, for each
-technique in techniques.json, the logsources that existing rules for it use.
+technique in techniques*.json, the logsources that existing rules for it use.
 """
 from __future__ import annotations
 
@@ -24,7 +24,14 @@ def main() -> None:
         encoding="utf-8",
     )
 
-    path = HERE / "techniques.json"
+    for path in sorted(HERE.glob("techniques*.json")):
+        fill(path, rules)
+    print(f"{len(rules)} rules, {len(known)} known logsources")
+
+
+def fill(path: Path, rules: list[dict]) -> None:
+    """Count the logsources SigmaHQ uses for each technique in one list."""
+    print(path.name)
     spec = json.loads(path.read_text(encoding="utf-8"))
     for tid, entry in spec["techniques"].items():
         wanted = tid.lower()
@@ -37,7 +44,6 @@ def main() -> None:
         print(f"{tid:10} {sum(counts.values()):4} rules, {len(counts)} logsources  {entry['name']}")
     spec["sigmahq_commit"] = sigmahq.COMMIT
     path.write_text(json.dumps(spec, indent=2) + "\n", encoding="utf-8")
-    print(f"{len(rules)} rules, {len(known)} known logsources")
 
 
 if __name__ == "__main__":

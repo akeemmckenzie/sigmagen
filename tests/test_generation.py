@@ -12,7 +12,7 @@ import yaml
 
 import sigmagen.generation.generator as generator_module
 from sigmagen.generation.generator import AnthropicProvider, SigmaGenGenerator
-from sigmagen.generation.structured import RULES_SCHEMA, build_rule, dump_rule
+from sigmagen.generation.structured import RULES_SCHEMA, _selection as _blocks, build_rule, dump_rule
 from sigmagen.ingestion.attack import AttackTechnique
 from sigmagen.retrieval.retriever import RetrievalResult, RetrievedTechnique
 from sigmagen.validation.validator import validate_sigma_rule
@@ -142,11 +142,12 @@ def test_unfinished_answers_are_not_used(claude, reason) -> None:
 
 
 def test_unusable_answer_is_reported_as_invalid(claude) -> None:
-    twice = ("CommandLine", ["contains"], ["a", "b"])
-    claude["rules"] = [_answer(selections=_selection(twice, twice))]
+    twice = ("EventID", [], ["1"])
+    other = ("EventID", [], ["2"])
+    claude["rules"] = [_answer(selections=_selection(twice, other))]
     (rule,) = claude["generator"].generate("T1059.001")
     assert not rule.valid
-    assert "appears twice" in rule.validation_errors[0]
+    assert "several values at once" in rule.validation_errors[0]
 
 
 def test_missing_key_message(monkeypatch) -> None:
@@ -197,3 +198,71 @@ def test_repeated_field_means_both_must_match() -> None:
     assert _detection(
         ("CommandLine", ["contains"], ["a"]), ("CommandLine", ["contains"], ["b"])
     ) == {"CommandLine|contains|all": ["a", "b"]}
+
+
+@pytest.mark.parametrize(
+    "conditions",
+    [
+        [["a"], ["b", "c"], ["d"]],
+        [["a"], ["b", "c"]],
+        [["a", "b"], ["c", "d"]],
+        [["a", "b"], ["b", "c", "d"], ["a"]],
+        [["a", "b"], ["a", "c"], ["b", "d"], ["c", "d"]],
+        [["a"], ["a"]],
+        [["a"], ["a", "b"], ["c", "d"]],
+    ],
+)
+def test_repeated_field_keeps_its_meaning(conditions) -> None:
+    """The blocks together match exactly the texts that satisfy every condition."""
+    from itertools import chain, combinations
+
+    blocks = _blocks([{"field": "C", "modifiers": ["contains"], "values": v} for v in conditions])
+
+    def check(key: str, value, text: str) -> bool:
+        values = value if isinstance(value, list) else [value]
+        return (all if key.endswith("|all") else any)(v in text for v in values)
+
+    for letters in chain.from_iterable(combinations("abcd", n) for n in range(5)):
+        text = "".join(letters)
+        expected = all(any(v in text for v in values) for values in conditions)
+        assert all(check(k, v, text) for b in blocks for k, v in b.items()) == expected
+
+
+@pytest.mark.parametrize(
+    ("condition", "expected"),
+    [
+        ("selection_a and not filter", "(selection_a and selection_a_2) and not filter"),
+        ("selection_b and not filter", "selection_b and not filter"),
+        ("1 of selection_*", "((selection_a and selection_a_2) or selection_b)"),
+        ("all of selection_*", "((selection_a and selection_a_2) and selection_b)"),
+        ("selection_b and not 1 of filter*", "selection_b and not 1 of filter*"),
+        ("all of them", "((selection_a and selection_a_2) and selection_b and filter)"),
+    ],
+)
+def test_condition_covers_a_split_selection(condition, expected) -> None:
+    contains = [("CommandLine", ["contains"], ["a", "b"]), ("CommandLine", ["contains"], ["c", "d"])]
+    plain = ("Image", ["endswith"], ["x.exe"])
+    selections = [
+        _selection(*contains)[0] | {"name": "selection_a"},
+        _selection(plain)[0] | {"name": "selection_b"},
+        _selection(plain)[0] | {"name": "filter"},
+    ]
+    rule = build_rule(_answer(selections=selections, condition=condition), POWERSHELL, {})
+    assert rule["detection"]["condition"] == expected
+    assert rule["detection"]["selection_a_2"] == {"CommandLine|contains": ["c", "d"]}
+    assert validate_sigma_rule(rule).valid
+    assert "&id" not in dump_rule(rule)
+
+
+def test_prompt_lists_log_sources_and_titles() -> None:
+    from sigmagen.generation.prompts import build_generation_prompt
+
+    result = RetrievalResult(
+        logsources=[("category=process_creation product=windows", 9)],
+        existing_titles=["Known Rule"],
+        query="T1059.001",
+        query_type="technique_id",
+    )
+    prompt = build_generation_prompt(result, "T1059.001", structured=True)
+    assert "category=process_creation product=windows (9 rules)" in prompt
+    assert "- Known Rule" in prompt

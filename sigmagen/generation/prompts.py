@@ -7,6 +7,8 @@ from __future__ import annotations
 
 from sigmagen.retrieval.retriever import RetrievalResult
 
+MAX_TITLES = 200
+
 YAML_SYSTEM_PROMPT = """\
 You are an expert detection engineer specializing in Sigma detection rules and \
 the MITRE ATT&CK framework. You have deep knowledge of Windows, Linux, and \
@@ -74,16 +76,19 @@ from ATT&CK and SigmaHQ. You return the parts of each rule that need judgement. 
 id, dates, author, references, tags and YAML layout are added afterwards.
 
 Choosing what to detect:
-- Pick the behaviour that is most specific to the technique and visible in a commonly \
-collected log. When several qualify, take the one the most SigmaHQ rules for this \
-technique rely on, so that the same request leads to the same choice each time.
-- The existing SigmaHQ rules are already deployed. Use them to learn field names and \
-log sources, then cover something they miss. Do not restate one of them.
+- Write the rule an experienced analyst would write first for this technique: its core, \
+best-known behaviour in a commonly collected log. Leave unusual variants for later rules. \
+The same request should lead to the same choice every time.
+- Cover the common ways that behaviour is carried out in one rule, so that a different \
+tool, switch or spelling does not get past it. Do not tie it to one campaign or file name.
+- Learn field names, log sources and typical exclusions from the existing SigmaHQ rules. \
+They are already deployed, so do not copy one or reuse a title: your rule combines or \
+widens what they cover.
 
 Filling in each field:
 - technique_ids: IDs from the ATT&CK context that the rule detects.
 - logsource: the listed value whose events contain every field you use. Prefer the \
-log sources listed for this technique. Only when nothing in the list fits, use \
+log sources listed for this request. Only when nothing in the list fits, use \
 "other" and fill in other_logsource; otherwise leave its three fields empty.
 - selections: each has a name and conditions that must all match. Name the main one \
 "selection" (or "selection_<what>" when there are several) and exclusions \
@@ -163,6 +168,12 @@ def build_generation_prompt(
         lines = [f"- {label} ({n} rules)" for label, n in retrieval_result.logsources]
         sections.append(
             "## Log Sources Used by SigmaHQ Rules for This Request\n" + "\n".join(lines)
+        )
+    if structured and retrieval_result.existing_titles:
+        titles = retrieval_result.existing_titles[:MAX_TITLES]
+        sections.append(
+            "## Titles of Existing Rules for This Technique\n"
+            + "\n".join(f"- {title}" for title in titles)
         )
 
     # --- Instructions ---

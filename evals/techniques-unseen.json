@@ -1,0 +1,183 @@
+{
+  "about": "12 techniques drawn at random (seed 2026) from those with at least 5 SigmaHQ rules. Never tune prompts on these; use them for a final check.",
+  "techniques": {
+    "T1046": {
+      "name": "Network Service Discovery",
+      "tactics": [
+        "discovery"
+      ],
+      "logsources": {
+        "category=process_creation product=windows": 7,
+        "category=application product=opencanary": 5,
+        "category=process_creation product=linux": 2,
+        "category=file_event product=windows": 1,
+        "category=network_connection product=windows": 1,
+        "category=process_creation product=macos": 1,
+        "category=ps_script product=windows": 1,
+        "product=linux service=auditd": 1
+      }
+    },
+    "T1049": {
+      "name": "System Network Connections Discovery",
+      "tactics": [
+        "discovery"
+      ],
+      "logsources": {
+        "category=process_creation product=windows": 2,
+        "category=process_creation product=linux": 1,
+        "category=process_creation product=macos": 1,
+        "category=ps_classic_start product=windows": 1,
+        "category=ps_module product=windows": 1,
+        "product=cisco service=aaa": 1
+      }
+    },
+    "T1082": {
+      "name": "System Information Discovery",
+      "tactics": [
+        "discovery"
+      ],
+      "logsources": {
+        "category=process_creation product=windows": 14,
+        "category=process_creation product=linux": 6,
+        "category=process_creation product=macos": 4,
+        "product=linux service=auditd": 3,
+        "product=bitbucket service=audit": 2,
+        "category=ps_script product=windows": 1,
+        "product=cisco service=aaa": 1
+      }
+    },
+    "T1187": {
+      "name": "Forced Authentication",
+      "tactics": [
+        "credential-access"
+      ],
+      "logsources": {
+        "category=process_creation product=windows": 2,
+        "product=windows service=security": 2,
+        "category=dns_query product=windows": 1,
+        "product=zeek service=dce_rpc": 1,
+        "product=zeek service=dns": 1
+      }
+    },
+    "T1486": {
+      "name": "Data Encrypted for Impact",
+      "tactics": [
+        "impact"
+      ],
+      "logsources": {
+        "category=process_creation product=windows": 3,
+        "category=image_load product=windows": 2,
+        "product=aws service=cloudtrail": 2,
+        "category=antivirus": 1,
+        "category=file_rename product=windows": 1,
+        "product=m365 service=threat_management": 1
+      }
+    },
+    "T1548.002": {
+      "name": "Bypass User Account Control",
+      "tactics": [
+        "privilege-escalation"
+      ],
+      "logsources": {
+        "category=process_creation product=windows": 30,
+        "category=registry_set product=windows": 10,
+        "category=file_event product=windows": 8,
+        "category=image_load product=windows": 3,
+        "category=process_access product=windows": 2,
+        "category=ps_script product=windows": 1,
+        "category=registry_event product=windows": 1
+      }
+    },
+    "T1552.001": {
+      "name": "Credentials In Files",
+      "tactics": [
+        "credential-access"
+      ],
+      "logsources": {
+        "category=process_creation product=windows": 7,
+        "category=process_creation product=linux": 3,
+        "product=azure service=activitylogs": 3,
+        "category=process_creation product=macos": 2,
+        "category=ps_script product=windows": 2,
+        "category=file_event product=windows": 1,
+        "product=cisco service=aaa": 1,
+        "product=linux service=auditd": 1
+      }
+    },
+    "T1558": {
+      "name": "Steal or Forge Kerberos Tickets",
+      "tactics": [
+        "credential-access"
+      ],
+      "logsources": {
+        "category=process_creation product=windows": 7,
+        "product=windows service=security": 6,
+        "category=ps_script product=windows": 3,
+        "category=antivirus": 1,
+        "category=file_event product=windows": 1,
+        "category=network_connection product=windows": 1,
+        "product=windows service=system": 1,
+        "product=zeek service=kerberos": 1
+      }
+    },
+    "T1564.001": {
+      "name": "Hidden Files and Directories",
+      "tactics": [
+        "stealth"
+      ],
+      "logsources": {
+        "category=process_creation product=windows": 3,
+        "category=registry_set product=windows": 3,
+        "product=linux service=auditd": 1
+      }
+    },
+    "T1569.002": {
+      "name": "Service Execution",
+      "tactics": [
+        "execution"
+      ],
+      "logsources": {
+        "product=windows service=system": 12,
+        "category=process_creation product=windows": 8,
+        "product=windows service=security": 5,
+        "category=pipe_created product=windows": 4,
+        "category=file_event product=windows": 3,
+        "category=registry_set product=windows": 3,
+        "category=application product=rpc_firewall": 1,
+        "product=windows service=windefend": 1,
+        "product=zeek service=dce_rpc": 1,
+        "product=zeek service=dns": 1
+      }
+    },
+    "T1587.001": {
+      "name": "Malware",
+      "tactics": [
+        "resource-development"
+      ],
+      "logsources": {
+        "category=process_creation product=windows": 4,
+        "category=file_event product=windows": 2,
+        "product=windows service=msexchange-management": 1
+      }
+    },
+    "T1686": {
+      "name": "Disable or Modify System Firewall",
+      "tactics": [
+        "defense-impairment"
+      ],
+      "logsources": {
+        "product=windows service=firewall-as": 8,
+        "category=process_creation product=windows": 6,
+        "category=registry_set product=windows": 4,
+        "category=process_creation product=linux": 3,
+        "product=aws service=cloudtrail": 3,
+        "product=azure service=activitylogs": 3,
+        "product=linux service=auditd": 3,
+        "product=fortigate service=event": 2,
+        "category=ps_script product=windows": 1,
+        "product=linux service=syslog": 1
+      }
+    }
+  },
+  "sigmahq_commit": "7e5653f48a85fd2e12f79f2ead7451776e49dce0"
+}

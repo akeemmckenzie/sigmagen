@@ -120,31 +120,85 @@ def _value(value: str, modifiers: list[str]):
     return value
 
 
-def _selection(conditions: list[dict]):
-    """Build one selection. Conditions with no field name are keyword searches."""
-    if all(not c["field"].strip() for c in conditions):
-        return [v for c in conditions for v in c["values"]]
+def _selection(conditions: list[dict]) -> list:
+    """Turn one selection into blocks that must all match. Nearly always there is one.
 
-    selection: dict = {}
+    YAML cannot hold a key twice, so a field that has to match in several ways either
+    becomes ``|all`` or moves to a further block. Conditions with no field name are
+    keyword searches.
+    """
+    if all(not c["field"].strip() for c in conditions):
+        return [[v for c in conditions for v in c["values"]]]
+
+    groups: dict[str, list[tuple[bool, list]]] = {}
     for cond in conditions:
         name = cond["field"].strip()
         if not name:
             raise ValueError("a selection mixes keywords and field conditions")
         modifiers = [m.lower() for m in cond["modifiers"]]
         values = [_value(v, modifiers) for v in cond["values"]]
-        key = "|".join([name, *modifiers])
-        if key in selection:
-            # YAML cannot hold a key twice. Two single values that must both match
-            # are what `|all` means; anything else would change the logic.
-            previous = selection.pop(key)
-            if isinstance(previous, list) or len(values) != 1:
-                raise ValueError(f"field '{key}' appears twice in one selection")
-            key, values = f"{key}|all", [previous, *values]
-            if key in selection:
-                raise ValueError(f"field '{key}' appears twice in one selection")
-        # No values means "field is empty", which Sigma writes as null.
-        selection[key] = None if not values else values[0] if len(values) == 1 else values
-    return selection
+        plain = "|".join([name, *(m for m in modifiers if m != "all")])
+        groups.setdefault(plain, []).append(("all" in modifiers and len(values) > 1, values))
+
+    blocks: list[dict] = [{}]
+
+    def add(key: str, value) -> None:
+        for block in blocks:
+            if key not in block:
+                block[key] = value
+                return
+            if block[key] == value:
+                return
+        blocks.append({key: value})
+
+    for plain, found in groups.items():
+        # Values that must all be present: from "|all", or a condition with one value.
+        required = [v for must_all, vs in found if must_all or len(vs) == 1 for v in vs]
+        required = list(dict.fromkeys(required))
+        if len(required) > 1:
+            if not _TEXT_MODIFIERS.intersection(plain.split("|")[1:]):
+                raise ValueError(f"field '{plain}' cannot have several values at once")
+            add(f"{plain}|all", required)
+        elif required:
+            add(plain, required[0])
+        for must_all, values in found:
+            if not must_all and len(values) != 1:
+                # No values means "field is empty", which Sigma writes as null.
+                add(plain, values or None)
+    return blocks
+
+
+_QUANTIFIER_RE = re.compile(r"\b(all|any|\d+)\s+of\s+([\w*]+)", re.IGNORECASE)
+
+
+def _expand_condition(condition: str, names: list[str], split: dict[str, list[str]]) -> str:
+    """Rewrite a condition so that a selection split into blocks still means all of them.
+
+    *names* are the selections the model wrote; *split* maps some of them to their blocks.
+    """
+
+    def whole(name: str) -> str:
+        return f"({' and '.join(split[name])})" if name in split else name
+
+    def quantifier(match: re.Match) -> str:
+        count, pattern = match[1].lower(), match[2]
+        if pattern.lower() == "them":
+            covered = [n for n in names if not n.startswith("_")]
+        else:
+            regex = re.compile(re.escape(pattern).replace(r"\*", ".*"))
+            covered = [n for n in names if regex.fullmatch(n)]
+        if not split.keys() & set(covered):
+            return match[0]
+        if count not in ("all", "any", "1"):
+            raise ValueError(f"cannot combine '{match[0]}' with a field used twice")
+        return f"({(' and ' if count == 'all' else ' or ').join(map(whole, covered))})"
+
+    out, end = [], 0
+    word = re.compile(r"\b\w+\b")
+    for match in _QUANTIFIER_RE.finditer(condition):
+        out += [word.sub(lambda m: whole(m[0]), condition[end:match.start()]), quantifier(match)]
+        end = match.end()
+    return "".join([*out, word.sub(lambda m: whole(m[0]), condition[end:])])
 
 
 def build_rule(
@@ -166,13 +220,22 @@ def build_rule(
         techniques = [candidates[t] for t in picked if t in candidates]
 
     tactics = dict.fromkeys(tactic for t in techniques for tactic in t.tactics)
+    names = [re.sub(r"\W+", "_", s["name"].strip()) or "selection" for s in raw["selections"]]
+    if len(set(names)) < len(names) or "condition" in names:
+        raise ValueError("a selection name is used twice or reserved")
     detection: dict = {}
-    for sel in raw["selections"]:
-        name = re.sub(r"\W+", "_", sel["name"].strip()) or "selection"
-        if name in detection or name == "condition":
-            raise ValueError(f"selection name '{name}' is used twice or reserved")
-        detection[name] = _selection(sel["conditions"])
-    detection["condition"] = " ".join(raw["condition"].split())
+    split: dict[str, list[str]] = {}
+    for name, sel in zip(names, raw["selections"]):
+        blocks = _selection(sel["conditions"])
+        detection[name] = blocks[0]
+        for block in blocks[1:]:
+            n = 2
+            while f"{name}_{n}" in detection or f"{name}_{n}" in names:
+                n += 1
+            detection[f"{name}_{n}"] = block
+            split.setdefault(name, [name]).append(f"{name}_{n}")
+    condition = " ".join(raw["condition"].split())
+    detection["condition"] = _expand_condition(condition, names, split) if split else condition
 
     rule = {
         "title": " ".join(raw["title"].split()).rstrip("."),
@@ -199,6 +262,9 @@ class _Dumper(yaml.SafeDumper):
 
     def increase_indent(self, flow=False, indentless=False):  # noqa: D102
         return super().increase_indent(flow, False)
+
+    def ignore_aliases(self, data):  # noqa: D102
+        return True
 
 
 def dump_rule(rule: dict) -> str:

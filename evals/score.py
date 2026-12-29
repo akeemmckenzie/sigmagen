@@ -166,10 +166,11 @@ def score_file(data: dict, reference: Reference) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("files", nargs="+", type=Path)
+    parser.add_argument("--techniques", type=Path, default=HERE / "techniques.json", help="technique list")
     args = parser.parse_args()
-    spec = json.loads((HERE / "techniques.json").read_text(encoding="utf-8"))
+    spec = json.loads(args.techniques.read_text(encoding="utf-8"))
     if spec["sigmahq_commit"] != sigmahq.COMMIT:
-        sys.exit("techniques.json is out of date: run evals/build_reference.py")
+        sys.exit(f"{args.techniques.name} is out of date: run evals/build_reference.py")
     reference = Reference(spec["techniques"], sigmahq.load())
     for path in args.files:
         data = json.loads(path.read_text(encoding="utf-8"))

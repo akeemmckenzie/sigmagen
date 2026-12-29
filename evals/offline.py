@@ -51,6 +51,8 @@ def main() -> None:
     collect.add_argument("label")
     collect.add_argument("dirs", type=Path, nargs="+")
     collect.add_argument("--model", required=True, help="what answered, for the record")
+    for command in (prompts, collect):
+        command.add_argument("--techniques", type=Path, default=HERE / "techniques.json", help="technique list")
     args = parser.parse_args()
 
     from sigmagen.generation import generator as module
@@ -59,7 +61,7 @@ def main() -> None:
     provider.structured = hasattr(module, "STRUCTURED_SYSTEM_PROMPT")
     module.get_provider = lambda override=None: provider
     generator = module.SigmaGenGenerator()
-    techniques = json.loads((HERE / "techniques.json").read_text(encoding="utf-8"))["techniques"]
+    techniques = json.loads(args.techniques.read_text(encoding="utf-8"))["techniques"]
 
     if args.command == "prompts":
         args.dir.mkdir(parents=True, exist_ok=True)
