@@ -1,0 +1,128 @@
+# Logsources used by SigmaHQ rules at commit 7e5653f48a85.
+# Made by evals/build_reference.py. Do not edit by hand.
+category=antivirus
+category=application product=django
+category=application product=jvm
+category=application product=kubernetes service=audit
+category=application product=nodejs
+category=application product=opencanary
+category=application product=python
+category=application product=rpc_firewall
+category=application product=ruby_on_rails
+category=application product=spring
+category=application product=sql
+category=application product=velocity
+category=create_remote_thread product=windows
+category=create_stream_hash product=windows
+category=database
+category=dns
+category=dns_query product=windows
+category=driver_load product=windows
+category=file_access product=windows
+category=file_change product=windows
+category=file_delete product=windows
+category=file_event product=linux
+category=file_event product=macos
+category=file_event product=windows
+category=file_executable_detected product=windows
+category=file_rename product=windows
+category=firewall
+category=image_load product=windows
+category=network_connection product=linux
+category=network_connection product=windows
+category=pipe_created product=windows
+category=process_access product=windows
+category=process_creation product=linux
+category=process_creation product=macos
+category=process_creation product=windows
+category=process_tampering product=windows
+category=proxy
+category=ps_classic_provider_start product=windows
+category=ps_classic_start product=windows
+category=ps_module product=windows
+category=ps_script product=windows
+category=raw_access_thread product=windows
+category=registry_add product=windows
+category=registry_delete product=windows
+category=registry_event product=windows
+category=registry_set product=windows
+category=sysmon_error product=windows
+category=sysmon_status product=windows
+category=webserver
+category=wmi_event product=windows
+product=aws service=cloudtrail
+product=azure service=activitylogs
+product=azure service=auditlogs
+product=azure service=pim
+product=azure service=riskdetection
+product=azure service=signinlogs
+product=bitbucket service=audit
+product=cisco service=aaa
+product=cisco service=bgp
+product=cisco service=duo
+product=cisco service=ldp
+product=fortigate service=event
+product=gcp service=gcp.audit
+product=gcp service=google_workspace.admin
+product=gcp service=google_workspace.login
+product=github service=audit
+product=huawei service=bgp
+product=juniper service=bgp
+product=kubernetes service=audit
+product=linux
+product=linux service=auditd
+product=linux service=clamav
+product=linux service=cron
+product=linux service=guacamole
+product=linux service=sshd
+product=linux service=syslog
+product=linux service=vsftpd
+product=m365 service=audit
+product=m365 service=exchange
+product=m365 service=threat_detection
+product=m365 service=threat_management
+product=okta service=okta
+product=onelogin service=onelogin.events
+product=windows
+product=windows service=application
+product=windows service=applocker
+product=windows service=appmodel-runtime
+product=windows service=appxdeployment-server
+product=windows service=appxpackaging-om
+product=windows service=bits-client
+product=windows service=capi2
+product=windows service=certificateservicesclient-lifecycle-system
+product=windows service=codeintegrity-operational
+product=windows service=diagnosis-scripted
+product=windows service=dns-client
+product=windows service=dns-server
+product=windows service=driver-framework
+product=windows service=firewall-as
+product=windows service=iis-configuration
+product=windows service=ldap
+product=windows service=lsa-server
+product=windows service=microsoft-servicebus-client
+product=windows service=msexchange-management
+product=windows service=ntlm
+product=windows service=openssh
+product=windows service=powershell-classic
+product=windows service=security
+product=windows service=security-mitigations
+product=windows service=shell-core
+product=windows service=smbclient-security
+product=windows service=smbserver-connectivity
+product=windows service=sysmon
+product=windows service=system
+product=windows service=taskscheduler
+product=windows service=terminalservices-localsessionmanager
+product=windows service=windefend
+product=windows service=wmi
+product=zeek service=dce_rpc
+product=zeek service=dns
+product=zeek service=http
+product=zeek service=kerberos
+product=zeek service=rdp
+product=zeek service=smb_files
+product=zeek service=x509
+service=apache
+service=nginx

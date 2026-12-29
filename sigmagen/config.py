@@ -45,7 +45,7 @@ SIGMA_STABLE_RULES_DIR: Path = SIGMA_REPO_DIR / "rules"
 
 ATTACK_COLLECTION: str = "attack_techniques"
 SIGMA_COLLECTION: str = "sigma_rules"
-CHROMA_BATCH_SIZE: int = 100
+CHROMA_BATCH_SIZE: int = 256
 
 # ---------------------------------------------------------------------------
 # Embedding model
@@ -67,8 +67,11 @@ OPENAI_MODEL: str = os.getenv("OPENAI_MODEL", "gpt-4o")
 # Generation parameters
 # ---------------------------------------------------------------------------
 
-GENERATION_TEMPERATURE: float = 0.2
-GENERATION_MAX_TOKENS: int = 4096
+# OpenAI only. Claude's API no longer accepts it: see generation/structured.py.
+OPENAI_TEMPERATURE: float = 0.2
+OPENAI_MAX_TOKENS: int = 4096
+# Newer Claude models think before answering, and that counts towards this limit.
+ANTHROPIC_MAX_TOKENS: int = 16_000
 
 # ---------------------------------------------------------------------------
 # RAG retrieval

@@ -1,6 +1,7 @@
 """LLM-powered Sigma rule generation with provider abstraction."""
 from __future__ import annotations
 
+import json
 import re
 import uuid
 from abc import ABC, abstractmethod
@@ -12,15 +13,22 @@ from rich.console import Console
 
 from sigmagen.config import (
     ANTHROPIC_API_KEY,
+    ANTHROPIC_MAX_TOKENS,
     ANTHROPIC_MODEL,
-    GENERATION_MAX_TOKENS,
-    GENERATION_TEMPERATURE,
     LLM_PROVIDER,
     OPENAI_API_KEY,
+    OPENAI_MAX_TOKENS,
     OPENAI_MODEL,
+    OPENAI_TEMPERATURE,
 )
-from sigmagen.generation.prompts import SYSTEM_PROMPT, build_generation_prompt
-from sigmagen.retrieval.retriever import SigmaGenRetriever
+from sigmagen.generation.prompts import (
+    STRUCTURED_SYSTEM_PROMPT,
+    YAML_SYSTEM_PROMPT,
+    build_generation_prompt,
+)
+from sigmagen.generation.structured import RULES_SCHEMA, build_rule, dump_rule, parse_answer
+from sigmagen.ingestion.attack import AttackTechnique
+from sigmagen.retrieval.retriever import RetrievalResult, SigmaGenRetriever
 from sigmagen.validation.validator import validate_sigma_rule
 
 console = Console()
@@ -34,6 +42,9 @@ console = Console()
 class LLMProvider(ABC):
     """Abstract base class for LLM providers."""
 
+    name: str
+    structured: bool = False  # True if generate() returns JSON matching RULES_SCHEMA
+
     @abstractmethod
     def generate(self, system: str, user: str) -> str:
         """Send a system + user prompt and return the raw text response."""
@@ -41,6 +52,9 @@ class LLMProvider(ABC):
 
 class AnthropicProvider(LLMProvider):
     """Anthropic Claude provider."""
+
+    name = "anthropic"
+    structured = True
 
     def __init__(self) -> None:
         """Initialize the Anthropic client."""
@@ -57,16 +71,26 @@ class AnthropicProvider(LLMProvider):
         """Generate text using Claude."""
         message = self._client.messages.create(
             model=ANTHROPIC_MODEL,
-            max_tokens=GENERATION_MAX_TOKENS,
-            temperature=GENERATION_TEMPERATURE,
+            max_tokens=ANTHROPIC_MAX_TOKENS,
             system=system,
             messages=[{"role": "user", "content": user}],
+            output_config={"format": {"type": "json_schema", "schema": RULES_SCHEMA}},
         )
-        return message.content[0].text
+        if message.stop_reason != "end_turn":
+            reasons = {
+                "refusal": "Claude declined this request",
+                "max_tokens": "the answer was cut off; ask for fewer rules",
+            }
+            reason = reasons.get(message.stop_reason, f"stop reason: {message.stop_reason}")
+            raise ValueError(f"No rules were generated ({reason}).")
+        # Newer models put a thinking block before the text.
+        return "".join(block.text for block in message.content if block.type == "text")
 
 
 class OpenAIProvider(LLMProvider):
     """OpenAI GPT provider."""
+
+    name = "openai"
 
     def __init__(self) -> None:
         """Initialize the OpenAI client."""
@@ -83,8 +107,8 @@ class OpenAIProvider(LLMProvider):
         """Generate text using GPT."""
         response = self._client.chat.completions.create(
             model=OPENAI_MODEL,
-            max_tokens=GENERATION_MAX_TOKENS,
-            temperature=GENERATION_TEMPERATURE,
+            max_tokens=OPENAI_MAX_TOKENS,
+            temperature=OPENAI_TEMPERATURE,
             messages=[
                 {"role": "system", "content": system},
                 {"role": "user", "content": user},
@@ -190,24 +214,25 @@ class SigmaGenGenerator:
         )
 
         # Build prompt
-        user_prompt = build_generation_prompt(retrieval_result, input_text)
+        structured = self._provider.structured
+        user_prompt = build_generation_prompt(
+            retrieval_result, input_text, n_rules=n_rules, structured=structured
+        )
 
         # Call LLM
-        console.print(f"[bold blue]Generating rules via {LLM_PROVIDER}...[/bold blue]")
-        raw_response = self._provider.generate(SYSTEM_PROMPT, user_prompt)
-        raw_response = _strip_markdown_fences(raw_response)
+        console.print(f"[bold blue]Generating rules via {self._provider.name}...[/bold blue]")
+        system_prompt = STRUCTURED_SYSTEM_PROMPT if structured else YAML_SYSTEM_PROMPT
+        raw_response = self._provider.generate(system_prompt, user_prompt)
+
+        if structured:
+            answers = parse_answer(raw_response)[:n_rules]
+            console.print(f"  LLM returned {len(answers)} rule(s)")
+            return [self._build_and_validate(a, retrieval_result) for a in answers]
 
         # Parse into individual rule blocks
-        blocks = self._split_yaml_blocks(raw_response)
+        blocks = self._split_yaml_blocks(_strip_markdown_fences(raw_response))[:n_rules]
         console.print(f"  LLM returned {len(blocks)} rule(s)")
-
-        # Validate each block
-        generated: list[GeneratedRule] = []
-        for block in blocks:
-            rule = self._parse_and_validate(block)
-            generated.append(rule)
-
-        return generated
+        return [self._parse_and_validate(block) for block in blocks]
 
     def generate_to_files(
         self,
@@ -247,6 +272,26 @@ class SigmaGenGenerator:
             console.print(f"[green]Wrote: {path}[/green]")
 
         return written
+
+    @classmethod
+    def _build_and_validate(cls, answer: dict, retrieved: RetrievalResult) -> GeneratedRule:
+        """Complete one rule from a structured answer and validate it."""
+        candidates = {rt.technique.technique_id: rt.technique for rt in retrieved.techniques}
+        requested = None
+        if retrieved.query_type == "technique_id":
+            requested = candidates.get(retrieved.query)
+            if requested is None:
+                requested = AttackTechnique(technique_id=retrieved.query, name="")
+        try:
+            rule = build_rule(answer, requested, candidates)
+        except (ValueError, KeyError, TypeError, AttributeError) as exc:
+            return GeneratedRule(
+                raw_yaml=json.dumps(answer, indent=2),
+                parsed={"title": str(answer.get("title", "Untitled"))}
+                if isinstance(answer, dict) else {},
+                validation_errors=[f"Could not build a rule from the answer: {exc}"],
+            )
+        return cls._parse_and_validate(dump_rule(rule))
 
     @staticmethod
     def _split_yaml_blocks(text: str) -> list[str]:

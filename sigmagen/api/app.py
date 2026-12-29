@@ -7,6 +7,7 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
+from sigmagen import __version__
 from sigmagen.config import EMBEDDING_MODEL, LLM_PROVIDER
 from sigmagen.embeddings.pipeline import get_collection_stats
 from sigmagen.generation.generator import SigmaGenGenerator
@@ -60,7 +61,7 @@ class StatusResponse(BaseModel):
 app = FastAPI(
     title="SigmaGen",
     description="AI-powered Sigma rule generation using MITRE ATT&CK and RAG",
-    version="0.1.2",
+    version=__version__,
 )
 
 app.add_middleware(

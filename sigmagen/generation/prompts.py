@@ -1,9 +1,13 @@
-"""Prompt templates for Sigma rule generation."""
+"""Prompt templates for Sigma rule generation.
+
+Claude answers in a fixed JSON format (``STRUCTURED_SYSTEM_PROMPT``). OpenAI models
+still accept ``temperature`` and answer in YAML (``YAML_SYSTEM_PROMPT``).
+"""
 from __future__ import annotations
 
 from sigmagen.retrieval.retriever import RetrievalResult
 
-SYSTEM_PROMPT = """\
+YAML_SYSTEM_PROMPT = """\
 You are an expert detection engineer specializing in Sigma detection rules and \
 the MITRE ATT&CK framework. You have deep knowledge of Windows, Linux, and \
 cloud telemetry, SIEM log sources, and adversary tradecraft.
@@ -63,7 +67,49 @@ OUTPUT FORMAT:
 """
 
 
-def build_generation_prompt(retrieval_result: RetrievalResult, user_input: str) -> str:
+STRUCTURED_SYSTEM_PROMPT = """\
+You are a detection engineer who writes Sigma rules for SOC analysts. You are given \
+an ATT&CK technique or a description of attacker behaviour, plus reference material \
+from ATT&CK and SigmaHQ. You return the parts of each rule that need judgement. The \
+id, dates, author, references, tags and YAML layout are added afterwards.
+
+Choosing what to detect:
+- Pick the behaviour that is most specific to the technique and visible in a commonly \
+collected log. When several qualify, take the one the most SigmaHQ rules for this \
+technique rely on, so that the same request leads to the same choice each time.
+- The existing SigmaHQ rules are already deployed. Use them to learn field names and \
+log sources, then cover something they miss. Do not restate one of them.
+
+Filling in each field:
+- technique_ids: IDs from the ATT&CK context that the rule detects.
+- logsource: the listed value whose events contain every field you use. Prefer the \
+log sources listed for this technique. Only when nothing in the list fits, use \
+"other" and fill in other_logsource; otherwise leave its three fields empty.
+- selections: each has a name and conditions that must all match. Name the main one \
+"selection" (or "selection_<what>" when there are several) and exclusions \
+"filter_<what>". Use the field names SigmaHQ uses for that log source. Values within \
+a condition are alternatives unless the "all" modifier is present. Leave values empty \
+to match an empty field. For a keyword search, leave field empty. Never write a \
+selection that matches everything.
+- Matching on a program: use the field Image with the endswith modifier and a leading \
+backslash (on Linux and macOS, a slash).
+- condition: refers to every selection by name, for example \
+"selection and not 1 of filter_*".
+- title: at most 100 characters, naming the behaviour, with no full stop.
+- description: two or three sentences on what is detected and why it matters.
+- falsepositives: concrete legitimate causes.
+- level: critical only when a match almost always means compromise; high when it \
+rarely has a legitimate cause; medium when it needs triage; low when it is common \
+and useful only alongside other signals; informational for context only.\
+"""
+
+
+def build_generation_prompt(
+    retrieval_result: RetrievalResult,
+    user_input: str,
+    n_rules: int = 1,
+    structured: bool = False,
+) -> str:
     """Build the user-turn prompt from retrieval context and user input.
 
     Includes:
@@ -96,7 +142,7 @@ def build_generation_prompt(retrieval_result: RetrievalResult, user_input: str) 
 
     # --- Existing Sigma rule examples ---
     if retrieval_result.sigma_rules:
-        sections.append("## Existing Sigma Rule Examples (for style and structure reference)")
+        sections.append("## Existing SigmaHQ Rules")
         for rr in retrieval_result.sigma_rules[:3]:
             r = rr.rule
             example_parts = [f"### {r.title} (relevance: {rr.score:.2f})"]
@@ -112,17 +158,25 @@ def build_generation_prompt(retrieval_result: RetrievalResult, user_input: str) 
                     example_parts.append(f"  Techniques: {', '.join(r.technique_ids)}")
             sections.append("\n".join(example_parts))
 
+    # --- Log sources ---
+    if structured and retrieval_result.logsources:
+        lines = [f"- {label} ({n} rules)" for label, n in retrieval_result.logsources]
+        sections.append(
+            "## Log Sources Used by SigmaHQ Rules for This Request\n" + "\n".join(lines)
+        )
+
     # --- Instructions ---
-    n_hint = "1-3 Sigma detection rules"
-    sections.append(
-        f"## Instructions\n"
-        f"Generate {n_hint} for the request above. Each rule must target "
-        f"a distinct detection angle (e.g. process creation, script logging, "
-        f"network indicators) when multiple angles are available.\n\n"
-        f"Use the ATT&CK context and existing Sigma examples above as reference "
-        f"for detection logic and logsource selection.\n\n"
-        f"Output only valid YAML. If generating multiple rules, separate them "
-        f"with --- on its own line."
+    count = "exactly 1 Sigma detection rule" if n_rules == 1 else (
+        f"exactly {n_rules} Sigma detection rules, each for a different detection angle"
     )
+    instructions = f"## Instructions\nGenerate {count} for the request above."
+    if not structured:
+        instructions += (
+            "\n\nUse the ATT&CK context and existing Sigma examples above as reference "
+            "for detection logic and logsource selection.\n\n"
+            "Output only valid YAML. If generating multiple rules, separate them "
+            "with --- on its own line."
+        )
+    sections.append(instructions)
 
     return "\n\n".join(sections)

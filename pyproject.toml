@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sigmagen"
-version = "0.1.2"
+dynamic = ["version"]
 description = "AI-powered Sigma rule generator using MITRE ATT&CK and RAG"
 readme = "README.md"
 license = {text = "MIT"}
@@ -30,9 +30,10 @@ dependencies = [
     "requests>=2.32.3",
     "rich>=13.7.1",
     "chromadb>=1.0.0,<2",
-    "sentence-transformers>=3.1.1,<7",
-    # 1.0 removed `temperature`, which the generator sets to keep rules consistent.
-    "anthropic>=0.42.0,<1",
+    # chromadb runs the embedding model with tokenizers calls that 1.0 removed.
+    "tokenizers>=0.20,<1",
+    "numpy>=1.22",
+    "anthropic>=1.0.0,<3",
     "openai>=1.56.0,<4",
     "fastapi>=0.111.1",
     "uvicorn[standard]>=0.30.3",
@@ -40,6 +41,14 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# Only needed when EMBEDDING_MODEL is changed from the default.
+custom-embeddings = [
+    "sentence-transformers>=3.1.1,<7",
+]
+# Scores generated rules, see evals/README.md. pySigma needs Python 3.11 or later.
+evals = [
+    "pysigma>=2.5,<3; python_version >= '3.11'",
+]
 dev = [
     "pytest>=8.3.2",
     "httpx>=0.27.0",
@@ -52,8 +61,14 @@ sigmagen = "sigmagen.cli.commands:cli"
 Homepage = "https://github.com/akeemmckenzie/sigmagen"
 Issues = "https://github.com/akeemmckenzie/sigmagen/issues"
 
+[tool.setuptools.dynamic]
+version = {attr = "sigmagen.__version__"}
+
 [tool.setuptools.packages.find]
 include = ["sigmagen*"]
+
+[tool.setuptools.package-data]
+"sigmagen.generation" = ["logsources.txt"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
