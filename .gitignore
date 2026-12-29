@@ -19,6 +19,8 @@ env/
 data/attack/
 data/sigma/
 data/chroma/
+# SigmaHQ clone made by `sigmagen ingest` when run from the repo root
+/sigma/
 
 # IDE
 .idea/
