@@ -652,12 +652,22 @@ def validate(yaml_path: str) -> None:
 
 
 @cli.command()
-@click.option("--host", default="0.0.0.0", help="Bind address.")
+@click.option(
+    "--host",
+    default="127.0.0.1",
+    show_default=True,
+    help="Bind address. The server has no login; 0.0.0.0 opens it to your network.",
+)
 @click.option("--port", default=8000, type=int, help="Port to listen on.")
 def serve(host: str, port: int) -> None:
     """Start the SigmaGen REST API server."""
     import uvicorn
 
+    if host not in ("127.0.0.1", "localhost", "::1"):
+        console.print(
+            "[bold yellow]Warning:[/bold yellow] the server has no login. Anyone who can reach "
+            f"{host}:{port} can generate rules with your API key."
+        )
     console.print(
         f"[bold blue]Starting SigmaGen API server on {host}:{port}[/bold blue]\n"
         f"  Docs: http://{host}:{port}/docs"

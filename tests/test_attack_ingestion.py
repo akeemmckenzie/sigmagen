@@ -156,3 +156,50 @@ def test_parent_technique_id_for_base_technique() -> None:
     """Base techniques return None for parent_technique_id."""
     t = AttackTechnique(technique_id="T1059", name="CSI", is_subtechnique=False)
     assert t.parent_technique_id is None
+
+
+def test_detection_guidance_from_strategies(tmp_path: Path) -> None:
+    """Newer ATT&CK bundles keep guidance in analytics linked by a detection strategy."""
+    technique = _make_attack_pattern("T1059", tactics=["execution"])
+    technique.pop("x_mitre_detection", None)
+    technique.pop("x_mitre_data_sources", None)
+
+    def analytic(name: str, **extra) -> dict:
+        return {
+            "type": "x-mitre-analytic",
+            "id": f"x-mitre-analytic--{name}",
+            "description": f"Watch  {name}.",
+            "x_mitre_platforms": ["Windows"],
+            "x_mitre_log_source_references": [{"x_mitre_data_component_ref": "component--1"}],
+            **extra,
+        }
+
+    bundle = {
+        "objects": [
+            technique,
+            {"type": "x-mitre-data-component", "id": "component--1", "name": "Process Creation"},
+            analytic("good"),
+            analytic("old", x_mitre_deprecated=True),
+            {
+                "type": "x-mitre-detection-strategy",
+                "id": "strategy--1",
+                "x_mitre_analytic_refs": [
+                    "x-mitre-analytic--good",
+                    "x-mitre-analytic--old",
+                    "x-mitre-analytic--missing",
+                ],
+            },
+            {
+                "type": "relationship",
+                "relationship_type": "detects",
+                "source_ref": "strategy--1",
+                "target_ref": technique["id"],
+            },
+        ]
+    }
+    path = tmp_path / "bundle.json"
+    path.write_text(json.dumps(bundle), encoding="utf-8")
+    [parsed] = parse_attack_json(path)
+    assert parsed.detection == "Windows: Watch good."
+    assert parsed.data_sources == ["Process Creation"]
+    assert parsed.to_metadata()["detection"] == parsed.detection

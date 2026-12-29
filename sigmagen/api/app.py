@@ -4,7 +4,6 @@ from __future__ import annotations
 from typing import Optional
 
 from fastapi import FastAPI, HTTPException, Query
-from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from sigmagen import __version__
@@ -64,13 +63,8 @@ app = FastAPI(
     version=__version__,
 )
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+# No CORS headers on purpose: there is no login, and /generate spends the owner's API
+# credit, so other websites must not be able to call it from a visitor's browser.
 
 
 @app.on_event("startup")

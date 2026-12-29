@@ -22,7 +22,13 @@ Measured against 0.1.2 on one GitHub Linux machine (Python 3.12, no download cac
   `sigmagen[custom-embeddings]`.
 - `ingest` downloads only the SigmaHQ `rules/` folder unless you pass `--full-corpus`.
 
+- `sigmagen serve` only accepts connections from your own computer unless you pass `--host`, and
+  other websites can no longer call it from a browser. It has no login, so anyone who could reach
+  it could spend your API credit.
+
 ### Fixed
+- MITRE's detection guidance and data sources are back. MITRE moved them, so they had been missing.
+  Run `sigmagen ingest all --force` to add them to an existing knowledge base.
 - Searching by technique ID now finds the rules tagged with it. The filter failed silently before.
 - Existing rules are now shown to the model in full. Before, it saw only their titles and tags.
 - An interrupted SigmaHQ download is no longer mistaken for a finished one.

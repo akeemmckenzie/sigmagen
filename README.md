@@ -298,6 +298,8 @@ sigmagen
 
 Start with `sigmagen serve`. Swagger docs at `http://localhost:8000/docs`.
 
+The server has no login, so it only accepts connections from your own computer. `--host 0.0.0.0` opens it to your network, where anyone who can reach it can spend your API credit; put a login in front of it first.
+
 | Method | Path | Description |
 |--------|------|-------------|
 | `POST` | `/generate` | Generate Sigma rules |

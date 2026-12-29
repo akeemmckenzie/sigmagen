@@ -136,7 +136,7 @@ def build_generation_prompt(
             if t.data_sources:
                 block.append(f"  Data Sources: {', '.join(t.data_sources)}")
             if t.detection:
-                det_text = t.detection[:800]
+                det_text = t.detection[:1500]
                 block.append(f"  Detection Guidance:\n    {det_text}")
             sections.append("\n".join(block))
 

@@ -263,6 +263,7 @@ class SigmaGenRetriever:
             technique=AttackTechnique(
                 technique_id=meta.get("technique_id", ""),
                 name=meta.get("name", ""),
+                detection=meta.get("detection", ""),
                 tactics=[t.strip() for t in meta.get("tactics", "").split(",") if t.strip()],
                 platforms=[p.strip() for p in meta.get("platforms", "").split(",") if p.strip()],
                 data_sources=[

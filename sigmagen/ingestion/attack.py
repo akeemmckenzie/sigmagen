@@ -81,6 +81,7 @@ class AttackTechnique:
             "url": self.url,
             "stix_id": self.stix_id,
             "has_detection": bool(self.detection),
+            "detection": self.detection,
         }
 
 
@@ -126,6 +127,50 @@ def download_attack_json(force: bool = False) -> Path:
     return ATTACK_JSON_PATH
 
 
+def _is_live(obj: dict) -> bool:
+    return not obj.get("revoked", False) and not obj.get("x_mitre_deprecated", False)
+
+
+def _detection_guidance(objects: list[dict]) -> dict[str, tuple[str, list[str]]]:
+    """Map each technique's STIX ID to its detection guidance and data sources.
+
+    Newer ATT&CK releases no longer keep these on the technique. They sit in analytics,
+    grouped by detection strategies that point at the technique.
+    """
+    by_id = {o["id"]: o for o in objects if "id" in o}
+    guidance: dict[str, tuple[str, list[str]]] = {}
+    for rel in objects:
+        if (
+            rel.get("type") != "relationship"
+            or rel.get("relationship_type") != "detects"
+            or not _is_live(rel)
+        ):
+            continue
+        strategy = by_id.get(rel.get("source_ref"), {})
+        if not _is_live(strategy):
+            continue
+        texts: list[str] = []
+        sources: list[str] = []
+        for ref in strategy.get("x_mitre_analytic_refs", []):
+            analytic = by_id.get(ref, {})
+            text = " ".join(analytic.get("description", "").split())
+            if not text or not _is_live(analytic):
+                continue
+            platforms = "/".join(analytic.get("x_mitre_platforms", []))
+            texts.append(f"{platforms}: {text}" if platforms else text)
+            for log in analytic.get("x_mitre_log_source_references", []):
+                name = by_id.get(log.get("x_mitre_data_component_ref"), {}).get("name")
+                if name:
+                    sources.append(name)
+        if texts:
+            old_text, old_sources = guidance.get(rel["target_ref"], ("", []))
+            guidance[rel["target_ref"]] = (
+                "\n".join(filter(None, [old_text, *texts])),
+                list(dict.fromkeys([*old_sources, *sources])),
+            )
+    return guidance
+
+
 def parse_attack_json(path: Path) -> list[AttackTechnique]:
     """Parse the STIX bundle and return a sorted list of ATT&CK techniques.
 
@@ -138,6 +183,7 @@ def parse_attack_json(path: Path) -> list[AttackTechnique]:
         bundle = json.load(f)
 
     objects = bundle.get("objects", [])
+    guidance = _detection_guidance(objects)
 
     techniques: list[AttackTechnique] = []
     skipped_deprecated = 0
@@ -175,12 +221,13 @@ def parse_attack_json(path: Path) -> list[AttackTechnique]:
             if phase.get("kill_chain_name") == "mitre-attack":
                 tactics.append(phase["phase_name"])
 
+        detection, data_sources = guidance.get(obj.get("id", ""), ("", []))
         technique = AttackTechnique(
             technique_id=technique_id,
             name=obj.get("name", ""),
             description=obj.get("description", ""),
-            detection=obj.get("x_mitre_detection", ""),
-            data_sources=obj.get("x_mitre_data_sources", []),
+            detection=obj.get("x_mitre_detection") or detection,
+            data_sources=obj.get("x_mitre_data_sources") or data_sources,
             tactics=tactics,
             platforms=obj.get("x_mitre_platforms", []),
             is_subtechnique=obj.get("x_mitre_is_subtechnique", False),
